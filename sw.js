@@ -2,15 +2,15 @@
 // project on the same origin owns just the caches under its own scope.
 const scope = self.registration.scope;
 const prefix = 'wheek:' + scope + ':';
-const version = prefix + 'ddc1acf927ad8ecedd7f';
+const version = prefix + '6a253085817967f31377';
 const files = {
-  "index.html": "sha256-Dby6SfdWir4WhLsX2i3a5UnWipEgQMitClbV8t6sbDE=",
+  "index.html": "sha256-V5epmxHIx5A7jmkPTSrNRAhW0uLP4P6tDXzy0Sh9ERA=",
   "Wheek.html": "sha256-CDYRo5hWE4+ryQdqVKkZkZVCdodYrgZwr3lBTl0h3mc=",
-  "manifest.webmanifest": "sha256-HwxB430ZBq2FbX9ePK9UEiAtIe8tnyA+yek3dA+SF4g=",
-  "icons/apple-touch-icon.png": "sha256-jsulrHQX/R8ESQ+ZUHojq/bJQPpxFuMyWYeFsSEcCP4=",
-  "icons/wheek-32.png": "sha256-QENyI8aRaXPmBb+PqOsXNQCxXbf0/j3ZzRX276hN7o4=",
-  "icons/wheek-192.png": "sha256-9h93KeS3qT5qj/nYZmO+vf3UM99zH6Zx3fWlRLjVOGM=",
-  "icons/wheek-512.png": "sha256-OINTshZ+eTcO4JPmqtCxXfDRdXM8Q7fmQUTBkPZt+QE=",
+  "manifest.webmanifest": "sha256-fuieEn3srTvpAhxQTo0HradL7acfyde8OnnXBEkIz/M=",
+  "icons/apple-touch-icon.png": "sha256-1UPZEzlJuS9lPC5mV/eVQNkQb8KV5uFd21C6fmRH0iY=",
+  "icons/wheek-32.png": "sha256-i5L168sawdkL3Oc8yip++KU6ueJ8QSE/qW2wuCPp7Tw=",
+  "icons/wheek-192.png": "sha256-v8jpR7Q4Bdw6kKBk0dF0rrITuL8EjXu9wsdZCsxtWXQ=",
+  "icons/wheek-512.png": "sha256-PoKjrEHs5aErrewWenQbPJLvZsJdDDxEqZUjZkbLvmM=",
   "tune0.mp3": "sha256-rz0Lt+bJz5xjqRjC5CImOp3YdYZy/sT9jg9KbnhDG90=",
   "tune1.mp3": "sha256-e7+S2Mn/0ZW7vDNiCv7fbE8WIbhNNQAM20vDAiDBX/c=",
   "tune2.mp3": "sha256-KSQldafQh3rgpiQndUsrnils0JEHbe3qdqpJiSIblZg=",

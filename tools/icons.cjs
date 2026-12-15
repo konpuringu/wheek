@@ -28,8 +28,7 @@ const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" widt
   <use href="#glint" transform="translate(105 77) rotate(-12) scale(1.7)"/>
   <use href="#glint" transform="translate(61 115) scale(.8)"/>
   <g transform="translate(-149 47) scale(2.10) rotate(-4 200 105)">${drawFriend(false)}</g>
-  <use href="#palCarrot" transform="translate(168 424) rotate(-113) scale(2.81)"/>
-  <use href="#toes" transform="translate(133 432) rotate(-18)"/>
+  <use href="#toes" transform="translate(149 467) rotate(-5)"/>
   <use href="#toes" transform="translate(348 441) rotate(-9)"/>
 </svg>`;
 
