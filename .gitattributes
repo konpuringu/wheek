@@ -1,0 +1,9 @@
+*.html text eol=lf
+*.js text eol=lf
+*.cjs text eol=lf
+*.css text eol=lf
+*.ttf binary
+*.mp3 binary
+*.png binary
+/index.html linguist-generated=true
+/Wheek.html linguist-generated=true

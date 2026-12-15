@@ -1,0 +1,66 @@
+#scene{background:#8bdeef;pointer-events:none}
+#scene svg,#wordmark svg,#actors{display:block;overflow:visible}
+#story,#front,#theater{position:fixed;inset:0}
+body[data-story] #screen,body[data-story] #pad{visibility:hidden}
+#story[hidden],#theater[hidden],#front[hidden]{display:none}
+#story{--u:min(.125dvh,.16vw);--brand:min(100dvh,102vw);--cast:min(98dvh,123vw);--feet:60dvh;isolation:isolate}
+#wordmark{margin:0;width:var(--brand);position:absolute;left:50%;transform:translateX(-50%);bottom:66.5dvh;filter:drop-shadow(0 5px 0 #4e76912b)}
+#actors{width:var(--cast);height:auto;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% - var(--feet) - .057 * var(--cast));pointer-events:none}
+#valentine{transform:translate(458px,45px) scale(.88);animation:sweet 2.9s infinite ease-in-out}
+@keyframes sweet{0%,100%{transform:translate(458px,45px) scale(.88)}50%{transform:translate(458px,33px) scale(.96)}}
+.logoSpark{animation:sparky 3.1s ease-in-out infinite}
+@keyframes sparky{50%{opacity:.7}}
+#actors .bob{transform-origin:151px 208px;animation:breathing 2.75s ease-in-out infinite}
+#pepper .bob{animation-delay:-1.39s}
+@keyframes breathing{50%{transform:scale(1.007,.969)}}
+#actors .flop{animation:flop 7s infinite;transform-origin:118px 68px}
+@keyframes flop{0%,76%,82%,89%,100%{transform:rotate(0)}79%,86%{transform:rotate(-12deg)}}
+#actors .eye{animation:blinks 4.75s infinite;transform-origin:0 0}
+@keyframes blinks{0%,71%,76%,100%{transform:scaleY(1)}73%,74%{transform:scaleY(.05)}}
+#pepper .eye,#pepper .flop{animation-delay:-1.95s}
+#actors .snout{animation:sniffs 3.7s infinite}
+#pepper .snout{animation-delay:-2.34s}
+@keyframes sniffs{0%,72%,78%,84%,100%{transform:none}75%,81%{transform:translateY(-3px)}}
+#actors :is(.happyEye,.flatEye,.grin,.ooh){display:none}
+#biscuit .grin{display:inline}
+#playRow{position:absolute;top:67%;left:0;right:0;display:flex;flex-direction:column;align-items:center;text-align:center}
+#play{--u:min(.125dvh,.185vw);width:auto;min-width:calc(252 * var(--u));height:calc(86 * var(--u));padding:0 calc(45 * var(--u)) calc(5 * var(--u));font-size:calc(45 * var(--u));letter-spacing:.01em;gap:calc(14 * var(--u));border-radius:calc(32 * var(--u));border-width:calc(5 * var(--u));text-shadow:0 calc(2 * var(--u)) #fff2a1;background:linear-gradient(#ffeb75,#ffca30 70%);box-shadow:inset 0 calc(5 * var(--u)) #fffba3,inset 0 calc(-7 * var(--u)) #f49918,0 calc(5 * var(--u)) #b45419,0 calc(9 * var(--u)) #572c21,0 calc(15 * var(--u)) 0 #355e3a33}
+#play svg{height:1em;width:.81em;filter:drop-shadow(0 2px #fff395)}
+#rule{font:calc(24 * var(--u))/1.25 Fredoka,sans-serif;color:#264e30;margin:calc(33 * var(--u)) 0 0;text-shadow:0 2px #ffffff4a}
+body[data-world="1"] #rule{color:#6a331d}
+body[data-world="2"] #rule{color:#172e48}
+#frontSound,#skip{--u:clamp(.77px,min(.125dvh,.16vw),1.4px);position:absolute;top:max(16px,env(safe-area-inset-top),calc(26 * var(--u)));right:max(4vw * .45,calc(24 * var(--u)));width:calc(55 * var(--u));height:calc(55 * var(--u));border-radius:calc(16 * var(--u))}
+#frontSound{border-radius:50%}
+#front .control:focus-visible,#skip:focus-visible{outline:4px solid #317c80}
+@media(max-aspect-ratio:9/10){
+ #story{--u:min(.125dvh,.21vw);--brand:110vw;--feet:58.8dvh}
+ #wordmark{bottom:max(65dvh,calc(43dvh + var(--cast) * .288))}
+ #playRow{top:66%}
+ #play{--u:min(.123dvh,.213vw)}
+ #rule{font-size:min(2.8dvh,4.92vw)}
+}
+@media(max-aspect-ratio: 3/5){
+ #wordmark{bottom:68dvh}
+ #story{--cast:128vw;--feet:56dvh}
+ #playRow{top:64%}
+}
+@media(max-aspect-ratio: 2/5){
+ #wordmark{bottom:66dvh}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #rule{font-size:clamp(12px,3.5dvh,16px);margin-top:5dvh}
+ #play{--u:.142dvh}
+ #frontSound,#skip{top:8px;right:9px}
+}
+.cloud{animation:waft 26s ease-in-out alternate infinite}
+.cloud:nth-of-type(2n){animation-duration:38s;animation-direction:alternate-reverse}
+@keyframes waft{from{transform:translateX(-7px)}to{transform:translateX(9px)}}
+@media (min-aspect-ratio:3/5) and (max-aspect-ratio:9/10){
+ #story{--brand:min(80dvh,101vw);--feet:59dvh}
+ #wordmark{bottom:68dvh}
+ #frontSound{width:min(7dvh,60px);height:min(7dvh,60px);top:14px;right:16px}
+}
+@media (min-aspect-ratio:9/10) and (max-aspect-ratio:11/10){
+ #story{--brand:min(94dvh,87vw)}
+ #frontSound{right:2.5vw;top:2dvh}
+}

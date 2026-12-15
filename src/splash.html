@@ -1,0 +1,16 @@
+<section id="story" aria-label="Wheek!">
+ <div id="front">
+  <h1 aria-label="Wheek!" id="wordmark"></h1>
+  <div id="playRow">
+   <button class="control gold" id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.8 4.3Q4.8 -.2 9 2.1L21 9.8Q24 12 21 14.2L9 21.9Q4.8 24.2 4.8 19.7Z"/></svg><span id="playText">Play</span></button>
+   <p id="rule">Eat the hay and ring treats first,<br> then grab the carrot!</p>
+  </div>
+  <button class="control" id="frontSound" aria-label="Mute sound"></button>
+ </div>
+ <svg id="actors" viewBox="0 0 880 310" aria-hidden="true"></svg>
+ <div id="theater" role="group" aria-label="Cutscene" hidden>
+  <div id="endCard" role="status" aria-live="polite" hidden></div>
+  <div id="dialogue" role="status" aria-live="polite" aria-atomic="true"><span id="speaker"></span><span id="line"></span></div>
+  <button class="control" id="skip">Skip <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 5Q2 2 5 4L15 10Q18 12 15 14L5 20Q2 22 2 19ZM18 5a2 2 0 014 0v14a2 2 0 01-4 0Z"/></svg></button>
+ </div>
+</section>

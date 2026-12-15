@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13695d">
+<title>Wheek! • A Guinea Pig Puzzle Adventure</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Lilita;src:url(data:font/ttf;base64,@@LILITA)}
+@font-face{font-family:Fredoka;src:url(data:font/ttf;base64,@@FREDOKA)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#562d20;--u:min(.127vw,.125dvh);--e:calc(8 * var(--u))}
+body{margin:0;background:#168976;color:var(--ink);font-family:Fredoka,sans-serif;font-size:calc(20 * var(--u));overflow:hidden;overscroll-behavior:none;user-select:none;touch-action:manipulation}
+button,a{font:inherit;cursor:pointer;touch-action:manipulation;border:0;color:inherit;background:transparent;padding:0;display:inline-flex;justify-content:center;align-items:center;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #fffcca;outline-offset:4px}
+button svg{width:56%;height:56%;overflow:visible}
+button>*{pointer-events:none}
+button:disabled{cursor:default}
+canvas{display:block;image-rendering:pixelated}
+img{pointer-events:none}
+#scene,#screen,#veil{position:fixed;inset:0;width:100%;height:100%}
+
+#screen{display:grid;place-items:center;pointer-events:none}
+#game{width:calc(848 * var(--u));height:calc(800 * var(--u));position:relative;pointer-events:auto}
+#board{position:absolute;left:0;top:12%;width:100%;height:76%;image-rendering:auto;touch-action:none;outline:none}
+#logo{position:fixed;left:calc(31 * var(--u));top:calc(21 * var(--u));height:calc(70 * var(--u));display:flex;align-items:center;transform:rotate(-6deg);filter:drop-shadow(0 calc(4 * var(--u)) 0 #422721) drop-shadow(0 calc(5 * var(--u)) calc(3 * var(--u)) #111c1844);pointer-events:none;font:calc(64 * var(--u))/1 Lilita,sans-serif;letter-spacing:calc(-2 * var(--u))}
+#logo span{display:inline-block;-webkit-text-stroke:calc(8 * var(--u)) #4c271e;paint-order:stroke fill;color:#fff6cb;text-shadow:0 calc(3 * var(--u)) #f2a74b}
+#logo span:nth-child(1){transform:rotate(-6deg) translateY(-3%);color:#ffe669}
+#logo span:nth-child(2){transform:rotate(1deg) translateY(-2%)}
+#logo span:nth-child(3){transform:translateY(3%) rotate(-3deg)}
+#logo span:nth-child(4){transform:translateY(3%) rotate(5deg)}
+#logo span:nth-child(5){transform:rotate(-3deg)}
+#logo span:nth-child(6){color:#ff9936;transform:translateX(10%) rotate(12deg) scale(1.08)}
+#logo canvas{position:absolute;width:22%;right:-16%;top:-5%;transform:rotate(3deg)}
+#nav{display:flex;gap:calc(13 * var(--u));position:fixed;right:calc(30 * var(--u));top:calc(26 * var(--u))}
+.control,.panel{
+ position:relative;background:linear-gradient(#fff7da 0%,#ffe8b9 98%);border:calc(3.4 * var(--u)) solid #593022;
+ border-radius:calc(16 * var(--u));height:calc(60 * var(--u));
+ box-shadow:inset 0 calc(3 * var(--u)) #fffdef,inset 0 calc(-5 * var(--u)) #ebaf6e,0 calc(4 * var(--u)) #733c25,0 calc(6 * var(--u)) 0 #422623,0 calc(10 * var(--u)) calc(6 * var(--u)) #10393042;
+ color:var(--ink);transition:transform .12s,filter .15s;
+}
+.control{width:calc(60 * var(--u));font:calc(25 * var(--u))/1 Lilita,sans-serif;padding-bottom:calc(2 * var(--u))}
+.gold{background:linear-gradient(#ffe96b,#ffbd31);box-shadow:inset 0 calc(3 * var(--u)) #fffba2,inset 0 calc(-5 * var(--u)) #e98922,0 calc(4 * var(--u)) #a14d20,0 calc(6 * var(--u)) #492621,0 calc(10 * var(--u)) calc(6 * var(--u)) #10393042}
+@media(hover:hover){.control:hover:not(:disabled){filter:brightness(1.07);transform:translateY(calc(-3 * var(--u)))}}
+.control:active:not(:disabled),.control.press:not(:disabled){transform:translateY(calc(4 * var(--u))) scale(.97);filter:brightness(.96)}
+.control:disabled>*{opacity:.5}
+#nav .control{width:calc(55 * var(--u));height:calc(55 * var(--u));border-radius:calc(15 * var(--u))}
+#stage{position:absolute;top:0;left:50%;transform:translateX(-50%);text-align:center;min-width:37%;height:13.7%;display:grid;align-items:end;justify-items:center;white-space:nowrap;pointer-events:none}
+#stage:before,#stage:after{content:"";position:absolute;z-index:-2;width:2.2%;height:76%;top:-20%;background:repeating-linear-gradient(-26deg,#b67638 0% 4%,#ffe596 5% 11%,#d98a35 12% 15%);border:calc(2.6 * var(--u)) solid #512b1e}
+#stage:before{left:13%}#stage:after{right:13%}
+#title{position:relative;width:100%;font:calc(36 * var(--u))/1.1 Lilita,sans-serif;letter-spacing:calc(.2 * var(--u));padding:calc(14 * var(--u)) calc(32 * var(--u)) calc(13 * var(--u));border-radius:calc(15 * var(--u));background:linear-gradient(#ffdb86 4%,#ffd47d 48%,#fbc267 50%,#ffca72 90%);text-shadow:0 calc(2 * var(--u)) #fff3ac;box-shadow:inset 0 calc(4 * var(--u)) #fff5b4,inset 0 calc(-5 * var(--u)) #df8941,0 calc(4 * var(--u)) #9a4d26,0 calc(7 * var(--u)) #512b1e,0 calc(10 * var(--u)) calc(4 * var(--u)) #18332342;border:calc(4 * var(--u)) solid #512b1e}
+#number{position:absolute;top:12%;z-index:1;padding:calc(5 * var(--u)) calc(20 * var(--u));font:calc(18 * var(--u))/1.14 Lilita,sans-serif;letter-spacing:calc(1.5 * var(--u));border-radius:calc(14 * var(--u));border:calc(3 * var(--u)) solid #50291e;color:#fff1b2;background:#79402b;box-shadow:inset 0 calc(2 * var(--u)) #ac6940,0 calc(2 * var(--u)) #ed994c}
+#stage canvas{position:absolute;bottom:5%;width:calc(62 * var(--u));z-index:1;left:calc(-32 * var(--u))}
+#stage canvas:last-child{left:auto;right:calc(-32 * var(--u));transform:scaleX(-1)}
+#hud{display:flex;position:absolute;top:85.9%;left:5.1%;right:5.1%;gap:calc(13 * var(--u));align-items:center;justify-content:space-between}
+.panel{display:flex;align-items:center;justify-content:center;padding:0 calc(15 * var(--u)) calc(2 * var(--u));gap:calc(14 * var(--u));font:calc(25 * var(--u))/1 Lilita,sans-serif}
+#snacks span,.counter{display:flex;align-items:center;gap:calc(8 * var(--u))}
+.panel canvas{width:calc(43 * var(--u));margin-top:calc(-2 * var(--u))}
+.divider{width:calc(2 * var(--u));height:54%;background:#c4895477;box-shadow:calc(2 * var(--u)) 0 #fff9d8}
+#movesBox{margin-right:auto;min-width:calc(143 * var(--u))}
+#movesBox svg{width:calc(27 * var(--u));height:calc(27 * var(--u));color:#ab6034;transform:rotate(-15deg)}
+#movesBox span{font:calc(19 * var(--u))/1 Fredoka,sans-serif;color:#844324}
+#hint{gap:calc(6 * var(--u));width:calc(130 * var(--u));font-size:calc(27 * var(--u))}
+#hint svg{width:27%;height:68%}
+#tip{position:absolute;bottom:1%;height:5%;width:110%;left:-5%;font:calc(20 * var(--u))/1.1 Fredoka,sans-serif;color:#fffef1;text-shadow:0 calc(2 * var(--u)) #164539;display:flex;align-items:center;justify-content:center;text-align:center;paint-order:stroke fill;-webkit-text-stroke:calc(3.6 * var(--u)) #164c40;pointer-events:none}
+#swap[hidden]{display:none}
+@@STYLE
+</style>
+</head>
+<body data-story="title">
+<div id="scene" aria-hidden="true"></div>
+@@SPLASH
+<main id="screen">
+<section id="game" aria-label="Wheek! A Guinea Pig Puzzle Adventure">
+ <div id="logo" aria-hidden="true"><span>W</span><span>h</span><span>e</span><span>e</span><span>k</span><span>!</span><canvas></canvas></div>
+ <div id="stage"><span id="number">STAGE 01</span><div id="title">First Nibbles</div><canvas></canvas><canvas></canvas></div>
+ <nav id="nav" aria-label="Game menu">
+  <button class="control" id="map" title="Select stage (M)" aria-label="Select stage"></button>
+  <button class="control" id="sound" title="Mute sound (S)" aria-label="Mute sound"></button>
+  <button class="control" id="pause" title="Pause and options (Esc)" aria-label="Pause and options"></button>
+ </nav>
+ <canvas id="board" tabindex="0" role="application" aria-label="Puzzle board. Use arrow keys or WASD to move, Z to undo, R to restart, H for a hint and Space to switch pigs."></canvas>
+ <div id="hud">
+  <div id="snacks" class="panel">
+   <span title="Hay"><canvas id="hay"></canvas><span id="hayCount">0/1</span></span>
+   <i class="divider"></i>
+   <span title="Ring treats"><canvas id="ring"></canvas><span id="ringCount">0/1</span></span>
+  </div>
+  <div id="movesBox" class="panel counter"><i id="paw"></i><span>Moves</span><div id="moves">0</div></div>
+  <button class="control" id="swap" title="Switch guinea pigs (Space)" aria-label="Switch guinea pigs" hidden></button>
+  <button class="control" id="undo" title="Undo (Z)" aria-label="Undo" disabled></button>
+  <button class="control" id="restart" title="Restart (R)" aria-label="Restart"></button>
+  <button class="control gold" id="hint" title="Get a hint (H)"></button>
+ </div>
+ <div id="tip" aria-live="polite"></div>
+</section>
+</main>
+@@MODAL
+<script>
+@@GAME
+</script>
+</body>
+</html>

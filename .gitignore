@@ -1,0 +1,6 @@
+node_modules/
+__pycache__/
+.DS_Store
+music/*.wav
+music/*.mp3
+music/*.sf2
