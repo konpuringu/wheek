@@ -1,13 +1,4 @@
-function frame(t){
- if(mode==='movie')runFilm(t);
- if(mode==='title'||mode==='movie'){
-  requestAnimationFrame(frame);return;
- }
- if(mode!=='game'&&mode!=='win'&&!motion&&t-frameTime<85){
-  requestAnimationFrame(frame);return
- }
- frameTime=t;now=t;stepGame(t);
-
+function renderBoard(t){
  pen=ctx;pen.clearRect(0,0,CW,CH);
  const a=motion;
  let f=a?Math.max(0,Math.min(1,(t-a.start)/a.duration)):1;
@@ -49,6 +40,4 @@ function frame(t){
  if(s.q>=0)drawPig(1-s.turn,t,f);
  drawPig(s.turn,t,f);
  showRoute(t);effects(t);pen.restore();
- requestAnimationFrame(frame);
 }
-function float01(n){return Math.min(1,Math.max(0,n))}

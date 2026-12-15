@@ -1,24 +1,30 @@
 # Wheek!
 
-**On the `burrows` branch** · [Download Wheek! — The Burrows](https://github.com/konpuringu/wheek/raw/refs/heads/burrows/burrows/Burrows.html) · [Explore all 18 underground puzzles](burrows/README.md)
+**[Play Wheek!](https://konpuringu.github.io/wheek/)** · [Download both worlds in one HTML file](https://github.com/konpuringu/wheek/raw/refs/heads/combined/Wheek.html)
 
-Help Biscuit and Pepper push crates, build bridges, and snack their way through 18 puzzles. Eat all the hay and ring treats before taking the carrot.
+Biscuit is hungry. Pepper has packed an emergency carrot. Join them for 36 puzzles, 108 stars and ten little cartoons.
 
-**[Play Wheek!](https://konpuringu.github.io/wheek/)** · [Download the self-contained HTML game](https://github.com/konpuringu/wheek/raw/refs/heads/main/Wheek.html)
+![Biscuit and Pepper on the world selection screen](docs/worlds.png)
 
-![Biscuit on the first puzzle at Clover Creek](docs/wheek.png)
+## Choose a world
+
+**The Picnic** is open from the start. Push crates, build bridges and operate flower switches through Clover Creek, Maple Hollow and Moonberry Lake.
+
+**[The Burrows](burrows/README.md)** opens once you finish all 18 Picnic stages. Dig tunnels, fill honey pots and turn gravity upside down in Glowcap Grotto, Honeybell Hollow and Starfall Springs. One star per stage is enough to get in.
+
+Each button shows the carrots and stars collected in that world. Select a world to pick up where you left off. To switch, use **Pause → Choose world**. On a keyboard, use the arrow keys to choose and Enter or Space to start.
 
 ## Play offline on iPhone or iPad
 
 1. Open [Wheek!](https://konpuringu.github.io/wheek/) in Safari while online.
 2. Tap **Share → Add to Home Screen**. Leave **Open as Web App** on if shown, then tap **Add**.
-3. Open the Biscuit icon while still online. Wait for **Ready offline** on the title screen. Now you can play all 18 puzzles and hear the music without a connection.
+3. Open the Biscuit icon while still online. Wait for **Ready offline** on the title screen. Now you can play both worlds and hear all ten tracks without a connection.
 
 Keep using the Home Screen icon for the same save. Safari and the installed app can have separate storage. If iOS clears the saved files, open the app online again to download them.
 
 ## How to play
 
-Push a crate into water to make a bridge, or park it on a flower to hold a gate open. When Pepper joins in, either pig can finish the puzzle. The heart marks the active pig.
+Eat all the hay and ring treats, then take the carrot. In The Picnic, a crate can bridge a stream or hold a flower switch. In The Burrows, dig through soft soil and push rocks sideways. When Pepper joins in, either pig can finish the puzzle. The heart marks the active pig.
 
 | Action | Controls |
 | --- | --- |
@@ -33,7 +39,9 @@ Push a crate into water to make a bridge, or park it on a flower to hold a gate 
 
 Finish a puzzle in the fewest moves for **three stars**. One to four extra moves earns two stars. Every other finish earns one. Switching pigs is free. Pause to see the targets for the current stage.
 
-Your browser saves your position and best scores locally. Clear stage 18 to see the ending. Collect all **54 stars** in any order for a bonus ending. Replay unlocked scenes from **Pause → Cutscenes**.
+Each world has its own ending after stage 18 and a bonus cartoon for all **54 stars** in that world. **Pause → Cutscenes** shows only the cartoons you have reached in the current world. Skipping one still adds it to the gallery.
+
+The game reuses the original `wheek-v1` and `wheek-burrows-v1` saves on the same browser and origin. Best scores, moves, volumes and replays stay separate. Mute applies to both worlds. Existing players who already cleared all 18 Picnic stages can enter The Burrows immediately. Opening the downloaded file on a different device or visiting a different site will use separate local storage.
 
 ## Run the web version
 
@@ -43,34 +51,42 @@ From the repository root, start a local web server and open [localhost:3000](htt
 python3 -m http.server 3000 --bind 127.0.0.1
 ```
 
-GitHub Pages serves the root of the `gh-pages` branch. To publish a tested commit from `main`, fast-forward `gh-pages` to the same commit. For other static hosts, serve `index.html`, `Wheek.html`, `manifest.webmanifest`, `sw.js`, `icons/` and all five `tune*.mp3` tracks together over HTTPS. **Pause → Save offline copy** downloads a standalone HTML file.
+GitHub Pages serves the root of the publication branch. The combined game is developed on [`combined`](https://github.com/konpuringu/wheek/tree/combined). The original [`main`](https://github.com/konpuringu/wheek/tree/main) and standalone [`burrows`](https://github.com/konpuringu/wheek/tree/burrows) branches remain available separately.
+
+For other static hosts, serve `index.html`, `Wheek.html`, `manifest.webmanifest`, `sw.js`, `icons/`, the five `tune*.mp3` files and the five `burrows/*.mp3` files over HTTPS. **Pause → Save offline copy** downloads a self-contained version of both worlds.
 
 ## Build and test
 
-Edit the files in [src](src). The maps live in [levels.js](src/levels.js). The build runs the puzzle solver to compute hints and three-star targets. It needs Node.js 18 or newer and uses only built-in modules.
+The shared [world selector](src/selector.js), [session](src/session.js), [gallery](src/story.js) and [scores](src/ratings.js) use the same canvas, controls and audio mixer. The [Picnic](src/world.js) and [Burrows](burrows/src/world.js) definitions describe their respective saves, areas and cartoon milestones. Each world contributes its own maps, rules, solver, illustration and music to the [build](tools/build.cjs). The build runs both solvers to compute hints and three-star targets.
+
+Use Node.js 18 or newer from the repository root.
 
 ```sh
-node tools/build.cjs          # Rebuild both HTML files and the offline cache list
-node tools/build.cjs --check  # Check that the committed builds match the source
-node tests/optimal.cjs        # Independently verify the minimum moves for each puzzle
+node tools/build.cjs
+node tools/build.cjs --check
+node tests/optimal.cjs
+node burrows/tests/engine.cjs
 ```
 
-The optional browser tests use Playwright and Chromium. Start the local server above for the ratings test.
+The browser tests use Playwright. Start the local server above for the ratings test.
 
 ```sh
 npm install --no-save --package-lock=false playwright
-npx playwright install chromium
+npx playwright install chromium webkit
+node tests/worlds.cjs
 node tests/playthrough.cjs
+node burrows/tests/playthrough.cjs
 node tests/ratings.cjs
+node burrows/tests/endings.cjs
 node tests/offline.cjs
 ```
 
-The playthrough solves all 18 puzzles and checks the music, cutscenes, and saved progress. The ratings test covers star thresholds, replays, and earning the final star on different stages. The offline test stops its own web server before reopening the game. Run it with `--webkit` to use Playwright's WebKit browser.
+The worlds test checks the gallery after every stage, follows hints across both worlds, verifies the unlock with fewer than 54 stars, and checks legacy saves. The offline test shuts down its own server and then switches between worlds. Both tests and the two Burrows browser tests also accept `--webkit`.
 
 To redraw the icons from Biscuit's cutscene artwork, run `node tools/icons.cjs` with Playwright and Chromium installed, then rebuild.
 
 ## Music and fonts
 
-The score scripts are in [music](music). The rendered MP3s are ready to play. To render the music again on Linux, install NumPy, FluidSynth (`libfluidsynth.so.3`), and FFmpeg. Place [GeneralUser GS](https://www.schristiancollins.com/) by S. Christian Collins in `music/general.sf2`. From the `music` directory, run `python3 music.py` and `python3 curtain.py`. Copy the resulting `0.mp3` through `4.mp3` to the matching `tune0.mp3` through `tune4.mp3` in the repository root and rebuild.
+The score scripts are in [music](music). The rendered MP3s are ready to play. To render the music again on Linux, install NumPy, FluidSynth (`libfluidsynth.so.3`), and FFmpeg. Place [GeneralUser GS](https://www.schristiancollins.com/) by S. Christian Collins in `music/general.sf2`. From the `music` directory, run `python3 music.py` and `python3 curtain.py`. Copy the resulting `0.mp3` through `4.mp3` to the matching `tune0.mp3` through `tune4.mp3` in the repository root. Run `python3 burrows.py` and `python3 underworld.py` in the same music directory for the other five tracks. Rebuild after changing any recording.
 
 [GeneralUser GS license](music/general.LICENSE) · [Fredoka license](assets/fonts/fredoka.LICENSE) · [Lilita One license](assets/fonts/lilita.LICENSE)

@@ -6,7 +6,7 @@ const root = path.resolve(__dirname,'..');
 const read = file => fs.readFileSync(path.join(root,file),'utf8').replace(/\r\n/g,'\n');
 const src = file => read('src/'+file);
 const rules = vm.runInNewContext([
- src('engine.js'),src('levels.js'),
+ read('../src/grid.js'),src('engine.js'),src('levels.js'),
  '({levels,parseLevel,transition,finished,keyOf,settle,active,search,pathTo})'
 ].join('\n'));
 function solve(data){

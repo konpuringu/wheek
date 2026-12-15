@@ -1,5 +1,6 @@
 'use strict';
 // Play the self-contained edition with all network requests disabled.
+const {follow}=require('../../tests/controls.cjs');
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
 const {read,levels,solve}=require('../tools/game.cjs');
@@ -12,14 +13,16 @@ async function play(){
   const page=await browser.newPage({hasTouch:true,viewport:{width:390,height:844}});
   page.setDefaultTimeout(16000);
   page.on('pageerror',e=>{console.error(e);errors.push(e)});
-  const url='http://offline.test/Burrows.html';
+  const url='http://offline.test/Wheek.html';
+  const picnic=JSON.stringify({best:Array(18).fill(100),stage:17,moves:[]});
+  await page.addInitScript(data=>localStorage.setItem('wheek-v1',data),picnic);
   await page.route('**/*',r=>{
-   if(r.request().url()===url)return r.fulfill({contentType:'text/html; charset=utf-8',body:read('Burrows.html')});
+   if(r.request().url()===url)return r.fulfill({contentType:'text/html; charset=utf-8',body:read('../Wheek.html')});
    errors.push(r.request().url());return r.abort();
   });
   const tap=id=>page.tap('#'+id),wait=(fn,arg)=>page.waitForFunction(fn,arg);
   const idle=()=>wait(()=>!motion&&!queue.length);
-  const step=async d=>{await page.keyboard.press(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','Space'][d]);await idle()};
+  const step=async d=>{await follow(page,[d]);await idle()};
   async function tile(cell){
    const point=await page.evaluate(i=>{
     const r=board.getBoundingClientRect(),[x,y]=xy(i);
@@ -28,8 +31,8 @@ async function play(){
    await page.touchscreen.tap(...point);await idle();
   }
   await page.goto(url);
-  assert.equal(await page.textContent('#playText'),'Play');
-  await tap('play');
+  assert.match(await page.getAttribute('#play-burrows','title'),/^Play /);
+  await tap('play-burrows');
   await wait(()=>record?.src.buffer.duration>80);
   assert(await page.evaluate(()=>mixer.state==='running'&&record.src.loop));
   assert(await page.evaluate(()=>goals.every((g,i)=>rating(i,g)===3&&rating(i,g+1)===2&&rating(i,g+4)===2&&rating(i,g+5)===1)));
@@ -49,8 +52,8 @@ async function play(){
   assert(await page.evaluate(()=>s.ate&&s.dug&&active(s)===10));
   await tap('undo');assert(await page.evaluate(()=>!s.ate&&s.dug));
   await page.reload();
-  assert.equal(await page.textContent('#playText'),'Continue');
-  await tap('play');assert(await page.evaluate(()=>s.dug&&past.length===1));
+  assert.match(await page.getAttribute('#play-burrows','title'),/^Continue /);
+  await tap('play-burrows');assert(await page.evaluate(()=>s.dug&&past.length===1));
   await tap('restart');
   // Undo the entire push, including its gravity cascade, while it is falling.
   await step(1);await step(1);
@@ -61,7 +64,7 @@ async function play(){
   assert.equal(await page.evaluate(()=>JSON.stringify(s)),before);
   await tap('restart');
   await tap('pause');await tap('help');await tap('return');
-  await tap('shorts');assert(await page.isDisabled('#story1'));await tap('return');await tap('resume');
+  await tap('shorts');assert.equal(await page.locator('.filmBtn').count(),0);await tap('return');await tap('resume');
   await tap('map');assert.equal(await page.locator('[data-stage]:disabled').count(),17);await tap('close');
   await page.setViewportSize({width:1220,height:790});
   for(const [n,data] of levels.entries()){
@@ -94,7 +97,7 @@ async function play(){
    const path=Array.from(solve(data),Number);
    await tap('hint');await wait(()=>hintPath.length>0);
    assert.equal(await page.evaluate(()=>hintPath[0]),path[0]);
-   for(const d of path)await step(d);
+   await follow(page,path);await idle();
    if(n===17){
     await wait(()=>mode==='movie'&&film.which===4&&songNow===3&&record&&!record.src.loop);
     await page.waitForFunction(()=>!$('endCard').hidden,null,{timeout:42000});
@@ -121,7 +124,9 @@ async function play(){
    assert(await page.evaluate(()=>!film&&$('endCard').hidden&&!$('nearProps').childElementCount));
   }
   await page.reload();
-  assert(await page.evaluate(()=>allStars()&&save.stage===4&&!localStorage.getItem('wheek-v1')));
+  await tap('play-burrows');
+  assert(await page.evaluate(()=>allStars()&&save.stage===4));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('wheek-v1')),picnic);
   assert.deepEqual(errors,[]);
   console.log('Star thresholds, progression, hints, rewind, touch, cutscenes, audio and saves pass.');
  }finally{await browser.close()}

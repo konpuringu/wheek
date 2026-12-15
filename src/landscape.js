@@ -10,13 +10,10 @@ const skies=[
  {sky:'#603a91',glow:'#ffacb5',cloud:'#ffcfe8',far:'#b076ba',hill:'#8b64ae',shade:'#7354a2',grass:'#8fddae',
   bright:'#dfffb4',base:'#4eb0a3',bush:'#488fa3',edge:'#46649d',trunk:'#69395b',crown:'#de68a2',light:'#ff9fbd',lake:'#a795e2',deep:'#545ab2',gleam:'#ffe8fe',bud:'#ffb3b1',petal:'#fffbb6'}
 ];
-const svgStar='M0 -16Q2 -2 12 0Q2 2 0 16Q-2 2 -12 0Q-2 -2 0 -16';
-const landscape=$('scene');
-let sceneryKey='';
 function redrawScenery(){
  const m=+document.body.dataset.world||0,cinema=document.body.hasAttribute('data-story');
  const p=skies[m],night=m>=2,w=round(innerWidth*900/innerHeight),tall=w<820;
- const key=[m,cinema,w].join('/');
+ const key=[m,document.body.dataset.story,w].join('/');
  if(sceneryKey===key)return;
  sceneryKey=key;
  const scale=Math.min(1,w/1120),left=cinema?0:-.05*w;
@@ -40,7 +37,9 @@ function redrawScenery(){
   ${use('sprout',202,434,.42,7,p.bush)}
  </g>`;
  const borderHill=`<path d="M0 900V695Q${w*.12} 738 ${w*.235} 900ZM${w} 900V720Q${w*.85} 750 ${w*.76} 900Z" fill="url(#near)"/>`;
- const lawn=tall?481:560,curve=tall?434:450;
+ const title=document.body.dataset.story==='title';
+ const lawn=title?(tall?455:545):(tall?481:560);
+ const curve=title?(tall?365:395):(tall?434:450);
  const meadow=`<path d="M0 900V${lawn}Q${w*.5} ${curve} ${w} ${lawn}V900Z" fill="url(#near)"/>
   <path d="M0 ${lawn}Q${w*.5} ${curve} ${w} ${lawn}" fill="none" stroke="${p.bright}" stroke-width="5"/>
   ${use('sprout',.075*w,618,.8*scale,-12,p.bush)}
@@ -85,4 +84,3 @@ function redrawScenery(){
   <g transform="translate(${w} 900) scale(${tall?-.55:-1} ${tall?.55:1})">${use('bushy',43,17,1.33,0,p.bush)}${use('bushy',-23,16,1.25,0,p.edge)}${flowers(92,-61,1.04)}</g>
  </svg>`;
 }
-window.addEventListener('resize',redrawScenery);

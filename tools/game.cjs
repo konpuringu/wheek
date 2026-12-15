@@ -11,7 +11,7 @@ const src = file => read('src/' + file);
 // Load the browser's puzzle rules and maps together. The solver and the player
 // use the same transition function, including the cost-free change of pig.
 const rules = vm.runInNewContext([
-  src('engine.js'), src('levels.js'),
+  src('grid.js'), src('engine.js'), src('levels.js'),
   '({ levels, parseLevel, transition, finished, search })'
 ].join('\n'));
 

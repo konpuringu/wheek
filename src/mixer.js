@@ -1,3 +1,5 @@
+let mixer=null,bgm,fxBus,noiseData,songNow=-1,record=null,started=false;
+let playingWorld=null;
 function unlock(){
  started=true;
  if(save.muted||!window.AudioContext)return;
@@ -10,7 +12,7 @@ function unlock(){
   levelsAudio();
  }
  if(mixer.state==='suspended')mixer.resume().catch(()=>{});
- if(songNow!==currentSong())changeTrack()
+ if(songNow!==currentSong()||playingWorld!==world)changeTrack()
 }
 function levelsAudio(){
  if(!mixer)return;
@@ -21,7 +23,8 @@ function levelsAudio(){
 async function changeTrack(){
  if(!mixer)return;
  levelsAudio();
- if(songNow===currentSong())return;
+ if(songNow===currentSong()&&playingWorld===world)return;
+ const owner=playingWorld=world;
  const track=songNow=currentSong();
  if(record){
   let {bus,src}=record;const t=mixer.currentTime;
@@ -31,13 +34,13 @@ async function changeTrack(){
   let url=sources[track];
   const raw=url.startsWith('data:')?Uint8Array.from(atob(url.slice(url.indexOf(',')+1)),c=>c.charCodeAt(0)).buffer:await (await fetch(url)).arrayBuffer();
   const buffer=await mixer.decodeAudioData(raw);
-  if(track!==songNow||record)return;
+  if(owner!==playingWorld||track!==songNow||record)return;
   const src=mixer.createBufferSource(),bus=mixer.createGain();
   src.buffer=buffer;src.loop=track<3;bus.gain.value=0;
   src.connect(bus);bus.connect(bgm);
   bus.gain.setTargetAtTime(1,mixer.currentTime,.24);src.start();
   record={src,bus}
- }catch(e){songNow=-1;console.warn('Music unavailable',e)}
+ }catch(e){if(playingWorld===owner&&songNow===track)songNow=-1;console.warn('Music unavailable',e)}
 }
 function tone(freq,end,vel,length,delay=0,wave='sine',attack=.01){
  const g=mixer.createGain(),o=mixer.createOscillator(),t=mixer.currentTime+delay;
@@ -94,10 +97,17 @@ function audioIcon(){
  $('frontSound').title=$('sound').title;
  $('frontSound').setAttribute('aria-label',$('sound').title)
 }
+// The title has one mute button for the whole game. Keep the two music
+// and effects sliders independent and never replace the other checkpoint.
+function setMuted(value){
+ save.muted=value;
+ try{localStorage.setItem('wheek-muted',value?'1':'0')}catch{}
+ for(const w of adventures)w.save.muted=value;
+}
 function toggleMute(){
- save.muted=!save.muted;
+ setMuted(!save.muted);
  if(!save.muted){if(!save.fx&&!save.music){save.fx=.72;save.music=.65}unlock()}
- levelsAudio();soundFX('ui');audioIcon();persist()
+ levelsAudio();soundFX('ui');audioIcon();writeSave()
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){clearInput();mixer?.suspend().catch(()=>{})}

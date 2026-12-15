@@ -45,12 +45,3 @@ function setCover(which){
  $('story').hidden=!covered;$('front').hidden=!title;$('theater').hidden=which!=='movie';
  redrawScenery();levelsAudio();
 }
-function showTitle(){
- if(!veil.hidden)dismiss(true);
- clearHint();tip();
- setCover('title');audioIcon();
- const resume=level>0||past.length||save.best.some(Boolean);
- $('playText').textContent=resume?'Continue':'Play';
- $('play').setAttribute('aria-label',resume?'Continue stage '+(level+1):'Play');
- $('play').title=resume?'Stage '+(level+1)+' · '+l.title:'Play';
-}

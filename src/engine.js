@@ -1,7 +1,6 @@
 'use strict';
 // The same transition function handles play, click-to-walk, and the hint solver.
-const W=9,H=6,N=W*H,DELTA=[-W,1,W,-1],DX=[0,1,0,-1],DY=[-1,0,1,0];
-const dirs=['up','right','down','left'];
+const DELTA=[-W,1,W,-1];
 function parseLevel(data){
  const [title,tip,...rows]=data,raw=rows.join('');
  if(rows.length!==H||rows.some(s=>s.length!==W)||/[^.O#~$ohCpqabABT]/.test(raw))throw Error('Bad map '+title);
@@ -16,7 +15,6 @@ function parseLevel(data){
  return {title,tip,raw,step,snacks,water,walls,tunnels,goal,gate,switches,food:masks(snacks),lake:masks(water),total:(1<<snacks.length)-1,
   start:{p,q,boxes,ate:0,bridges:0,turn:0}};
 }
-function active(s){return s.turn?s.q:s.p}
 function plates(l,s){
  let t=l.switches[s.p]|l.switches[s.q];
  for(let i of s.boxes)t|=l.switches[i];
@@ -49,7 +47,6 @@ function transition(l,s,d,walkOnly=false){
  }
  return n;
 }
-function finished(l,s){return s.ate===l.total&&active(s)===l.goal}
 function keyOf(l,s,turn=s.turn){
  let k=(s.p*55+s.q+1)*2+turn;
  if(l.start.boxes.length) {

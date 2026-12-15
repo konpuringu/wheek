@@ -2,9 +2,9 @@
 
 Pepper packed an emergency carrot. Biscuit would like to know how soon they can have an emergency.
 
-**[Download the standalone game](https://github.com/konpuringu/wheek/raw/refs/heads/burrows/burrows/Burrows.html)** and open `Burrows.html` in a desktop browser. The game, music, artwork and fonts are all in that file.
+**[Play Wheek!](https://konpuringu.github.io/wheek/)** · [Download the two-world game](https://github.com/konpuringu/wheek/raw/refs/heads/combined/Wheek.html)
 
-![Biscuit and Pepper at the entrance to Glowcap Grotto](docs/title.png)
+Clear all 18 stages in **The Picnic** to open **The Burrows** on the title screen. Any star rating counts. You can return to the selector with **Pause → Choose world**.
 
 Dig through 18 puzzles with Biscuit and Pepper. Eat every hay bale and ring treat, then get the carrot. Either pig can finish. Every clear opens the next stage, right through to the ending.
 
@@ -52,45 +52,9 @@ Soil, uneaten snacks, tunnels, stars and pigs all hold rocks up. A rock on your 
 
 Tapping a floor tile asks your pig to walk there without pushing. Tap a rock to try a push. **Hint** finds a shortest route from where you are. If a rock has sealed off a snack, **Rewind** takes you to the last position you could still solve.
 
-## Run the web game
-
-From the repository root, start a local server and open [The Burrows](http://localhost:3000/burrows/).
-
-```sh
-python3 -m http.server 3000 --bind 127.0.0.1
-```
-
-For offline play, the web build needs HTTPS or localhost. On iOS, use Safari’s **Share → Add to Home Screen**, then open the new icon online once. Wait for **Ready offline**. Safari, an installed app and a downloaded file can have separate saves. The web game also offers **Pause → Save offline copy**.
-
-The Burrows keeps the first five puzzles and their saved scores from the prototype. It saves to `wheek-burrows-v1` and uses a service worker scoped to this directory with its own cache prefix. The original [Wheek!](https://konpuringu.github.io/wheek/) keeps its `wheek-v1` progress. There is no unlock requirement between the games.
-
 ## Development
 
-[The maps](src/levels.js) and [rules](src/engine.js) live here. The solver and the animator use the same turn function. The solver searches settled positions by move count, preferring fewer switches when two routes take the same number of steps. Animation replays the push, roll and fall events in order. Undo restores the entire position from before the turn.
-
-Both games use the original [pixel sprites](../src/art.js), [character animation](../src/actors.js), [cartoon cast](../src/cast.js), [mixer](../src/mixer.js), controls and interface components. The [tiles](src/grotto.js), [puzzle objects](src/devices.js), [grotto](src/landscape.js), [hollow and springs](src/worlds.js), [sound effects](src/audio.js), [cartoons](src/film.js) and [ending animations](src/finale.js) belong to this adventure.
-
-Run these commands from the repository root with Node.js 18 or newer. The build verifies each solution and generates the web game, standalone download and offline cache list.
-
-```sh
-node burrows/tools/build.cjs
-node burrows/tools/build.cjs --check
-node burrows/tests/engine.cjs
-node tools/build.cjs --check
-```
-
-The engine tests check the minimum move counts independently, disable mechanics to catch unintended shortcuts, and verify that the two opening puzzles have no dead ends. They also check every winning position on all five team stages to make sure the pigs can reunite by the carrot. The optional browser tests use Playwright. They handle their own pages and test servers.
-
-```sh
-npm install --no-save --package-lock=false playwright
-npx playwright install chromium webkit
-node burrows/tests/playthrough.cjs
-node burrows/tests/endings.cjs
-node burrows/tests/offline.cjs
-node burrows/tests/playthrough.cjs --webkit
-node burrows/tests/endings.cjs --webkit
-node burrows/tests/offline.cjs --webkit
-```
+The combined game uses the [common build, offline installer and test instructions](../README.md#build-and-test). The maps are in [levels.js](src/levels.js). Movement, undo, hints and animation all use the same [settled puzzle positions](src/engine.js). The solver prefers fewer switches when two solutions take the same number of moves. The tests check every reachable winning position in all five team stages to ensure the other pig can get back to the carrot.
 
 ## Soundtrack
 

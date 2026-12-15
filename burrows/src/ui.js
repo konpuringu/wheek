@@ -1,7 +1,3 @@
-const content=$('content'),veil=$('veil');
-function flash(id){
- const b=$(id);b.classList.add('press');setTimeout(()=>b.classList.remove('press'),140);
-}
 const winLines=[
  'Biscuit has eaten the evidence. Except for the dirt.',
  'One rock. Two ears. A very silly hat.',
@@ -22,26 +18,6 @@ const winLines=[
  'Biscuit has put a ring into orbit. Around a tooth.',
  'They split the last carrot right down the middle. More or less.'
 ];
-// Keep the two screenings independent. A refresh during either cartoon
-// should still let the player see it on Continue.
-function nextEnding(){return save.finalPending?4:save.bonusPending?5:0}
-function recordClear(steps){
- const perfect=allStars();
- save.best[level]=Math.min(save.best[level]||Infinity,steps);
- encore=!perfect&&allStars();
- save.finalPending=level===levels.length-1;
- save.bonusPending=encore;
- save.stage=Math.min(level+1,levels.length-1);save.moves=[];writeSave();
-}
-function intro(){
- const which=[4,6,9,12].indexOf(level);
- if(which<0||save.best[level]||past.length||which===0&&save.metPepper||save.shortsSeen&(1<<which))return;
- startFilm(which);
-}
-function visitStage(n){
- dismiss();loadStage(n);
- intro();
-}
 function guide(){
  const rows=[
   [pigs[0].open[0],'Move with arrows or WASD, tap a tile, or swipe.'],
@@ -66,10 +42,4 @@ function credits(){
   '<p>18 burrows · 54 stars</p><div class="tag">Original soundtrack</div><p>'+tunes.join('<br>')+'</p>'+
   '<div class="smallnote">Instruments from GeneralUser GS by S. Christian Collins. Type set in Lilita One and Fredoka.</div>'+button('return','Back','gold'));
  $('return').onclick=pauseMenu;
-}
-function closeMenu(){
- if(mode==='complete')return;
- if(mode==='mapWin'||mode==='creditsWin')completion(false);
- else if(mode==='help'||mode==='credits'||mode==='shorts')pauseMenu();
- else dismiss();
 }

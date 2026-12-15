@@ -16,7 +16,7 @@ const types = {
 function serve(req, res) {
   const url = new URL(req.url, 'http://127.0.0.1');
   const file = url.pathname.slice('/wheek/'.length) || 'index.html';
-  if (!url.pathname.startsWith('/wheek/') || !/^(index\.html|Wheek\.html|manifest\.webmanifest|sw\.js|icons\/[\w-]+\.png|tune\d\.mp3)$/.test(file)) {
+  if (!url.pathname.startsWith('/wheek/') || !/^(index\.html|Wheek\.html|manifest\.webmanifest|sw\.js|icons\/[\w-]+\.png|tune\d\.mp3|burrows\/(?:grotto|honeybell|starfall|duet|parade)\.mp3)$/.test(file)) {
     res.writeHead(404).end();
     return;
   }
@@ -56,22 +56,36 @@ async function run() {
     const page = await ctx.newPage();
     await page.goto(site);
     await ready(page);
-    assert.equal(await page.locator('#playText').textContent(), 'Continue');
+    assert.match(await page.getAttribute('#play','title'),/^Continue /);
     await page.tap('#play');
     assert.equal(await page.evaluate(() => JSON.stringify(s)), position);
     await page.waitForFunction(() => record?.src.buffer.duration > 60, null, {timeout:12000});
     const files = await page.evaluate(async () => {
       const manifest = await (await fetch('manifest.webmanifest')).json();
       const files = [...manifest.icons.map(icon => icon.src), 'icons/apple-touch-icon.png',
-        'Wheek.html', ...sources];
+        'Wheek.html', ...adventures.flatMap(w=>w.sources)];
       const sizes = await Promise.all(files.map(async url => (await (await fetch(url)).blob()).size));
       return {sizes, start: new URL(manifest.start_url, location.href).href, display: manifest.display};
     });
     assert.equal(files.display, 'standalone');
     assert.equal(files.start, site);
     assert(files.sizes.every(n => n > 1000));
+    // Unlock The Burrows with one star per stage, then relaunch offline.
+    await page.evaluate(()=>{save.best=goals.map(g=>g+6);writeSave()});
     await page.goto(site + 'index.html?source=bookmark');
-    await ready(page);
+    await ready(page);await page.tap('#play-burrows');
+    await page.waitForFunction(()=>world.id==='burrows'&&record?.src.buffer.duration>60);
+    await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>!motion&&s.dug);
+    const dug=await page.evaluate(()=>JSON.stringify(s));
+    await page.reload();await ready(page);await page.tap('#play-burrows');
+    assert.equal(await page.evaluate(()=>JSON.stringify(s)),dug);
+    for(const n of [6,12]){
+      await page.evaluate(n=>loadStage(n),n);
+      await page.waitForFunction(n=>songNow===n/6&&record?.src.buffer.duration>70,n,{timeout:15000});
+      assert(await page.evaluate(()=>record.src.loop));
+    }
+    await page.tap('#pause');await page.tap('#backTitle');await page.tap('#play');
+    assert.equal(await page.evaluate(()=>JSON.stringify(s)),position);
     assert.equal(errors.length, 0);
     console.log(engine.name(), 'cold launch, save, soundtrack, icons and bookmark work without a server');
   } finally {

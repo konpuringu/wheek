@@ -1,18 +1,3 @@
-const routes=@@ROUTES;
-const names=['Biscuit','Pepper'],worlds=['Clover Creek','Maple Hollow','Moonberry Lake'];
-const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const saveKey='wheek-v1';
-let save={best:[],music:.65,fx:.72,muted:false,stage:0,moves:[]};
-try{const old=JSON.parse(localStorage.getItem(saveKey));if(old&&Array.isArray(old.best))Object.assign(save,old)}catch(e){}
-let mode='game',past=[],motion=null,queue=[],held=[],repeatAt=0,now=0,bumped=0,entered=-500,lastStep=0,winning=0,pose=[1,-1],munch=[0,0],particles=[],barks=[],hintPath=[],hintID=0,cache=new Map(),rescue=-1,noticeTimer=0,auto=false;
-let bites=[null,null],popcorn=[0,0];
-const time=()=>performance.now();
-function writeSave(){
- try{localStorage.setItem(saveKey,JSON.stringify(save))}catch(e){}
-}
-function persist(){
- save.stage=level;save.moves=past.map(h=>h.d);writeSave();
-}
 function defaultTip(){
  if(s.ate===l.total&&s.q>=0&&(s.turn?s.p:s.q)===l.goal)return 'Switch to '+names[1-s.turn]+' to grab the carrot!';
 
@@ -23,57 +8,12 @@ function tip(message,duration=0){
  $('tip').textContent=message||defaultTip();
  if(duration)noticeTimer=setTimeout(()=>tip(),duration);
 }
-function counters(){
- for(let [c,id] of [['o','ring'],['h','hay']]){
-  let group=l.snacks.filter(i=>l.raw[i]===c);
-  $(id+'Count').textContent=group.filter(i=>s.ate&l.food[i]).length+'/'+group.length;
- }
- $('moves').textContent=past.filter(h=>h.d!==4).length;
- $('undo').disabled=!past.length;
- $('swap').hidden=s.q<0;
- $('hud').classList.toggle('team',s.q>=0);
-}
-function clearInput(){held=[];queue=[];auto=false;repeatAt=0}
-function clearHint(){
- hintID++;hintPath=[];rescue=-1;
- $('hint').classList.remove('calling');$('hint').innerHTML=icon('hint')+'Hint';
- $('swap').classList.remove('calling');
-}
-function loadStage(n,resume=null){
- level=n;theme=floor(level/6);l=parseLevel(levels[n]);s=l.start;
- mode='game';past=[];motion=null;clearInput();clearHint();particles=[];barks=[];munch=[0,0];pose=[1,-1];cache.clear();bites=[null,null];popcorn=[0,0];
- cacheRoute(s,Array.from(routes[n],Number));
- entered=time();winning=0;bumped=0;lastStep=entered;
- if(Array.isArray(resume))for(let d of resume){
-  if(d<0||d>4||!Number.isInteger(d))break;
-  let next=transition(l,s,d);if(!next||finished(l,next))break;
-  past.push({s,d,pose:[...pose]});if(DX[d])pose[s.turn]=DX[d];s=next;
- }
- document.body.dataset.world=theme;redrawScenery();
- $('title').textContent=l.title;$('number').textContent='STAGE '+String(level+1).padStart(2,'0');
- island=makeIsland(l,theme,level);counters();tip();persist();changeTrack();
-}
-function restore(to){
- if(to<0||to>=past.length)return;
- clearInput();clearHint();
- s=past[to].s;pose=past[to].pose;past.length=to;
- motion=null;particles=[];barks=[];munch=[0,0];bites=[null,null];popcorn=[0,0];lastStep=time();
- counters();tip();persist();soundFX('undo');
-}
-function undo(){if(mode==='game')restore(past.length-1)}
-function restart(){
- if(mode!=='game')return;
- soundFX('restart');loadStage(level);
-}
 function munchFX(k,pos,finish){
  bites[k]={kind:finish?'C':l.raw[pos],start:time()};
  munch[k]=time()+(finish?1250:550);
  scatter(pos,finish?'win':'snack');
  const choice=finish?['WHEEK!','Carrot!!!','Yippee!']:l.raw[pos]==='h'?['Hay there!','Nom nom','Fluff!','Cronch!']:['Chomp!','Oooo!','Wheek!','Donut mind me!'];
  bark(pos,choose(choice),finish?1150:760);
-}
-function bark(i,str,duration=800){
- barks.push({i,str,duration,born:time()});if(barks.length>2)barks.shift()
 }
 function blocked(d){
  const cell=l.step[active(s)][d];
@@ -141,17 +81,6 @@ function stepGame(t){
   move(held.at(-1).d);repeatAt=t+(motion?.bump?235:105);
  }
 }
-function enqueue(d){
- if(mode!=='game')return;
- if(auto){auto=false;queue=[]}
- if(!motion&&!queue.length)move(d);
- else if(queue.length<3)queue.push(d)
-}
-function press(d,id){
- if(mode!=='game'||held.some(h=>h.id===id))return;
- held.push({d,id});repeatAt=time()+203;enqueue(d)
-}
-function release(id){held=held.filter(h=>h.id!==id)}
 function walk(target){
  if(mode!=='game'||target<0||target>=N)return;
  clearInput();

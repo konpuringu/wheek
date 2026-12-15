@@ -9,14 +9,12 @@ $('close').innerHTML=icon('close');$('close').onclick=closeMenu;
 veil.onclick=e=>{if(e.target===veil)closeMenu()};
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(mode==='title'){titleKey(e);return}
  unlock();
  if(mode==='win')return;
- if(mode==='title'||mode==='movie'){
-  const onButton=document.activeElement.tagName==='BUTTON';
-  if(mode==='movie'&&['Space','Escape','Enter'].includes(e.code)){
+ if(mode==='movie'){
+  if(['Space','Escape','Enter'].includes(e.code)){
    e.preventDefault();if(!e.repeat)finishFilm();
-  }else if(mode==='title'&&['Enter','Space'].includes(e.code)&&(!onButton||document.activeElement===$('play'))){
-   e.preventDefault();if(!e.repeat)playGame();
   }
   return;
  }
@@ -38,7 +36,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>release(e.code));
 window.addEventListener('blur',clearInput);
-window.addEventListener('pointerdown',unlock,true);
+window.addEventListener('pointerdown',()=>{if(mode!=='title')unlock()},true);
 let drag=null;
 board.addEventListener('pointerdown',e=>{
  if(mode!=='game'||e.button!==0)return;
@@ -70,5 +68,4 @@ for(let b of document.querySelectorAll('#pad button')){
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>release('p'+e.pointerId);
  b.onclick=e=>{if(e.detail===0)enqueue(d)}
 }
-audioIcon();loadStage(save.stage>=0&&save.stage<levels.length?save.stage:0,save.moves);
 showTitle();requestAnimationFrame(frame);

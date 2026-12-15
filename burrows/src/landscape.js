@@ -1,8 +1,5 @@
 // Paint the grotto around the actual viewport, so the two edges frame the
 // board at any aspect ratio. One scene unit equals 1/900th of the height.
-const svgStar='M0 -16Q2 -2 12 0Q2 2 0 16Q-2 2 -12 0Q-2 -2 0 -16';
-const landscape=$('scene');
-let sceneryKey='';
 const caveDefs=`<defs>
  <linearGradient id="deep" x2="0" y2="1"><stop stop-color="#352457"/><stop offset=".42" stop-color="#8964b0"/><stop offset=".63" stop-color="#f3ab9b"/><stop offset="1" stop-color="#ffdda1"/></linearGradient>
  <radialGradient id="dawn"><stop stop-color="#fffdd4"/><stop offset=".42" stop-color="#ffcc8a"/><stop offset="1" stop-color="#fe91a0" stop-opacity="0"/></radialGradient>
@@ -133,4 +130,3 @@ function redrawScenery(){
  ${side(false)}${side(true)}${lawn}${rim(false)}${rim(true)}${sparkles}
  </svg>`;
 }
-window.addEventListener('resize',redrawScenery);

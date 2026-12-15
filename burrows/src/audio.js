@@ -1,6 +1,4 @@
 const tunes=['Root Vegetable Rag','Bumblebee Waltz','Water Sky','Room for Two','Make a Wheek'];
-const sources=['@@SONG0','@@SONG1','@@SONG2','@@SONG3','@@SONG4'];
-let mixer=null,bgm,fxBus,noiseData,songNow=-1,record=null,started=false;
 function currentSong(){return film?.which>=4?film.which-1:film?film.story.world:theme}
 
 // Short sounds are tied to the visible action, not to the total length of

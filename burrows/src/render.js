@@ -1,4 +1,3 @@
-function float01(n){return Math.min(1,Math.max(0,n))}
 function crumbs(i,d){
  if(reduce.matches)return;
  const [x,y]=xy(i);
@@ -84,12 +83,7 @@ function burrowPig(index,t,f){
  pen.scale(1+.065*reach+.05*duck,1-.12*reach-.11*duck);
  pen.translate(-u,-v);drawPig(index,t,f);pen.restore();
 }
-function frame(t){
- requestAnimationFrame(frame);
- if(mode==='movie')runFilm(t);
- if(mode==='title'||mode==='movie')return;
- if(mode!=='game'&&mode!=='win'&&!motion&&t-frameTime<85)return;
- frameTime=t;stepGame(t);
+function renderBoard(t){
  pen=ctx;pen.clearRect(0,0,CW,CH);
  const a=motion;
  let f=a?float01((t-a.start)/a.travel):1;

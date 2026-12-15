@@ -24,16 +24,23 @@ function stageMenu(){
  }
 }
 function completion(announce=true){
- const last=level===levels.length-1,twins=s.q>=0||last;
+ const last=level===levels.length-1,endOfArea=level%6===5;
  const moves=+($('moves').textContent),r=rating(level,moves);
- const remark=last&&!allStars()?'Earn all '+starMax+' stars for the bonus ending!':winLines[level];
- modal('complete',last?'A full picnic!':'Stage clear!',
-  starRow(r,true)+'<div class="tag">'+(last?'All 18 carrots collected':l.title)+'</div><p>'+remark+'</p>'+
+ const heading=encore?'Perfect picnic!':last?'World clear!':endOfArea?'Area clear!':'Stage clear!';
+ const message=unlocked?unlocked.name+' is open! Pack a carrot for the trip.':
+  encore?'All '+starMax+' stars! Both pigs are over the moon.':world.winLines[level];
+ const travel=last||unlocked;
+ modal('complete',heading,
+  starRow(r,true)+'<div class="tag">'+(last?world.name:endOfArea?worlds[theme]:l.title)+'</div><p>'+message+'</p>'+
   '<div class="stats"><span>Moves &nbsp;'+moves+'</span><span>Best &nbsp;'+save.best[level]+'</span></div>'+
   goalsLine(level)+
-  button('next',last?'Choose a stage':'Next stage '+icon('next'),'gold')+'<div class="controls">'+button('replay','Replay')+button(last?'roll':'allStages',last?'Credits':'Stages')+'</div>',false);
- portrait(twins);
+  (travel?button('toWorlds','Choose world '+icon('next'),'gold'):'')+
+  (last?'':button('next',(endOfArea?worlds[theme+1]:'Next stage')+' '+icon('next'),'gold'))+
+  '<div class="controls">'+button('replay','Replay')+button(last?'next':'allStages','Stages')+
+  (last?button('roll','Credits'):'')+'</div>',false);
+ portrait(s.q>=0||last||encore);
  if(announce)awardChimes(r);
+ if(travel)$('toWorlds').onclick=showTitle;
  $('next').onclick=()=>{if(last)stageMenu();else visitStage(level+1)};
  $('replay').onclick=()=>{dismiss();loadStage(level)};
  if(last)$('roll').onclick=()=>{credits();mode='creditsWin';$('return').onclick=()=>completion(false)};

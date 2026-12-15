@@ -1,8 +1,6 @@
 'use strict';
 // Each turn produces a new, fully settled board. Only the animator asks for
 // the intermediate rock positions. Undo and the solver never depend on time.
-const W=9,H=6,N=W*H,DX=[0,1,0,-1],DY=[-1,0,1,0];
-const dirs=['up','right','down','left'];
 function parseLevel([title,tip,...rows]){
  const raw=rows.join('');
  if(rows.length!==H||rows.some(row=>row.length!==W)||/[^.#:OhoCpqTAGS]/.test(raw))throw Error('Bad map '+title);
@@ -26,9 +24,7 @@ function parseLevel([title,tip,...rows]){
  if(settle(l,start)!==start)throw Error('Unstable opening in '+title);
  return l;
 }
-function active(s){return s.turn?s.q:s.p}
 function buddy(s){return s.turn?s.p:s.q}
-function finished(l,s){return active(s)===l.goal&&s.ate===l.total}
 function closed(l,s,i){return l.raw[i]==='G'&&s.filled!==l.need}
 function clearForRock(l,s,i){
  return i>=0&&i!==s.p&&i!==s.q&&i!==l.goal&&l.raw[i]!=='T'&&l.raw[i]!=='S'&&!closed(l,s,i)&&!(l.cup[i]&s.filled)&&

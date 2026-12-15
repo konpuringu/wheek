@@ -8,8 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { src, root, read } = require('./game.cjs');
 const helmet = vm.runInNewContext(src('props.js') + '\nhelmet');
-const svgStar = src('landscape.js').match(/const svgStar='([^']+)'/)[1];
-const { drawFriend, cartoonIcons } = vm.runInNewContext(read('../src/cast.js') + '\n({ drawFriend, cartoonIcons })', {svgStar});
+const { drawFriend, cartoonIcons } = vm.runInNewContext(read('../src/cast.js') + '\n({ drawFriend, cartoonIcons })');
 
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
   <style>#biscuit>g:not(.bob),.flatEye,.happyEye,.ooh{display:none}</style>

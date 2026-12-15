@@ -1,6 +1,5 @@
 // Each line also directs both actors. A single visible-time clock controls
 // the props, voices and subtitles, so skipping never leaves a timer behind.
-let film=null;
 const shorts=[
  {name:'The Echo',world:0,end:9040,beats:[
   [0,1,'Listen! This cave has an echo.','surprise','talk'],
@@ -77,54 +76,10 @@ const bag=`<g id="bag" stroke="#723925" stroke-width="6" stroke-linejoin="round"
 const echo=`<g id="echo" stroke="#fffad4" stroke-width="8" fill="none" stroke-linecap="round">
  <path d="M-28 -19Q-48 3 -28 21M-44 -38Q-80 0 -44 37M28 -19Q48 3 28 21M44 -38Q80 0 44 37"/>
 </g>`;
-function showShorts(){
- const unlocked=[true,!!save.best[5]||save.metPepper&&save.best[4],!!save.best[8],!!save.best[11],!!save.best[17],allStars()];
- const locks=['','Clear stage 6','Clear stage 9','Clear stage 12','Clear stage 18','Earn all 54 stars'];
- modal('shorts','Cutscenes',shorts.map((f,i)=>button('story'+i,'<span class="sceneName">'+
-  (unlocked[i]?f.name:icon('lock')+locks[i])+'</span>',i===5&&unlocked[i]?'filmBtn trophy':'filmBtn')).join('')+button('return','Back','gold'));
- portrait(true);
- shorts.forEach((_,i)=>{
-  $('story'+i).disabled=!unlocked[i];
-  $('story'+i).onclick=()=>startFilm(i,'shorts');
- });
- $('return').onclick=pauseMenu;
-}
-function startFilm(which,after='game'){
- if(after==='shorts')dismiss(true);
- const story=shorts[which];
- film={which,after,story,last:time(),elapsed:0,next:0};
- $('theater').setAttribute('aria-label',story.name);
- $('dialogue').hidden=true;
- setCover('movie');changeTrack();
+function stageScene(which){
  if(which<2)$('nearProps').innerHTML=which?'<use href="#palCarrot" id="spare"/>'+bag:echo;
  else dressStage(which);
- runFilm(time());$('skip').focus({preventScroll:true});
 }
-function finishFilm(){
- if(!film)return;
- const {which,after}=film;film=null;
- if(after==='game'){
-  save.shortsSeen=(save.shortsSeen||0)|(1<<which);
-  writeSave();
- }
- for(const id of ['biscuit','pepper']){
-  $(id).removeAttribute('transform');$(id).removeAttribute('class');
- }
- $('nearProps').replaceChildren();$('farProps').replaceChildren();$('dialogue').hidden=true;
- $('endCard').hidden=true;$('endCard').replaceChildren();delete $('theater').dataset.ending;
- if(after==='victory'||after==='resume'){
-  if(which===4)save.finalPending=false;
-  if(which===5)save.bonusPending=false;
-  writeSave();
-  const following=nextEnding();
-  if(following){startFilm(following,after);return}
- }
- setCover('game');changeTrack();entered=time();resize();
- if(after==='shorts')showShorts();
- else if(after==='victory')completion();
- else board.focus({preventScroll:true});
-}
-$('skip').onclick=finishFilm;
 function cue([start,who,words,a,b]){
  film.beat=start;film.who=who;
  if(who!==null)$('dialogue').hidden=who<0;

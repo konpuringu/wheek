@@ -1,25 +1,3 @@
-const routes=@@ROUTES;
-const names=['Biscuit','Pepper'],worlds=['Glowcap Grotto','Honeybell Hollow','Starfall Springs'];
-const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const saveKey='wheek-burrows-v1';
-const save={best:[],music:.65,fx:.72,muted:false,stage:0,moves:[]};
-try{
- const stored=JSON.parse(localStorage.getItem(saveKey));
- if(stored&&Array.isArray(stored.best)&&Number.isInteger(stored.stage))Object.assign(save,stored);
-}catch{}
-// Continue a completed prototype at the first new puzzle. In-progress
-// positions in the original five keep their exact move history.
-if(!save.edition&&save.stage===4&&save.best[4]&&!save.moves?.length)save.stage=5;
-save.edition=1;
-let encore=false;
-let mode='game',past=[],motion=null,queue=[],held=[],repeatAt=0,auto=false;
-let bumped=0,entered=0,lastStep=0,winning=0,pose=[1,-1],munch=[0,0],particles=[],barks=[];
-let bites=[null,null],popcorn=[0,0],hintPath=[],hintID=0,rescue=-1,noticeTimer=0;
-const cache=new Map(),time=()=>performance.now();
-function writeSave(){try{localStorage.setItem(saveKey,JSON.stringify(save))}catch{}}
-function persist(){
- save.stage=level;save.moves=past.map(h=>h.d);writeSave();
-}
 function tip(message,duration=0){
  clearTimeout(noticeTimer);
  let text=l.tip;
@@ -31,62 +9,12 @@ function tip(message,duration=0){
  $('tip').textContent=message||text;
  if(duration)noticeTimer=setTimeout(()=>tip(),duration);
 }
-function counters(){
- for(const [c,id] of [['o','ring'],['h','hay']]){
-  const group=l.snacks.filter(i=>l.raw[i]===c);
-  $(id+'Count').textContent=group.filter(i=>s.ate&l.food[i]).length+'/'+group.length;
- }
- $('moves').textContent=past.filter(h=>h.d!==4).length;
- $('undo').disabled=!past.length;
- $('swap').hidden=s.q<0;
- $('hud').classList.toggle('team',s.q>=0);
-}
-function clearInput(){held=[];queue=[];auto=false;repeatAt=0}
-function clearHint(){
- hintID++;hintPath=[];rescue=-1;
- $('hint').classList.remove('calling');$('hint').innerHTML=icon('hint')+'Hint';
- $('swap').classList.remove('calling');
-}
-function resetMotion(){
- clearInput();clearHint();motion=null;particles=[];barks=[];munch=[0,0];
- bites=[null,null];popcorn=[0,0];lastStep=time();bumped=0;winning=0;
-}
-function remember(d,next){
- past.push({s,d,pose:[...pose]});
- if(DX[d])pose[s.turn]=DX[d];
- s=next;
-}
-function loadStage(n,resume=null){
- encore=false;level=n;theme=Math.floor(n/6);document.body.dataset.world=theme;l=parseLevel(levels[n]);s=l.start;
- mode='game';past=[];pose=[s.p%W>W/2?-1:1,-1];cache.clear();resetMotion();
- cacheRoute(s,Array.from(routes[n],Number));
- if(Array.isArray(resume))for(const d of resume){
-  if(!Number.isInteger(d)||d<0||d>4)break;
-  const next=transition(l,s,d);
-  if(!next||finished(l,next))break;
-  remember(d,next);
- }
- entered=time();redrawScenery();
- $('title').textContent=l.title;$('number').textContent='STAGE '+String(level+1).padStart(2,'0');
- island=makeIsland(l,theme,level);counters();tip();persist();changeTrack();
-}
-function restore(to){
- if(to<0||to>=past.length)return;
- resetMotion();s=past[to].s;pose=past[to].pose;past.length=to;
- counters();tip();persist();soundFX('undo');
-}
-function undo(){if(mode==='game')restore(past.length-1)}
-function restart(){if(mode==='game'){soundFX('restart');loadStage(level)}}
-function bark(i,str,duration=780){
- barks.push({i,str,duration,born:time()});
- if(barks.length>2)barks.shift();
-}
 function munchFX(k,pos,finish){
  bites[k]={kind:finish?'C':l.raw[pos],start:time()};
  munch[k]=time()+(finish?1250:540);
  scatter(pos,finish?'win':'snack');
  const words=finish?['WHEEK!','Root loot!','Carrot!!!']:l.raw[pos]==='h'?
-  ['Hay below!','Cronch!','Hay there!','Mulch obliged!']:['Hole food!','Oooo!','My precious!','Donut mind me!'];
+  ['Hay below!','Cronch!','Hay there!','Mulch obliged!']:['Hole food!','Oooo!','Ring-a-ding!','Donut mind me!'];
  bark(pos,choose(words),finish?1150:760);
 }
 function blocked(d){
@@ -184,17 +112,6 @@ function stepGame(t){
   move(held.at(-1).d);repeatAt=t+(motion?.bump?235:105);
  }
 }
-function enqueue(d){
- if(mode!=='game')return;
- if(auto){auto=false;queue=[]}
- if(!motion&&!queue.length)move(d);
- else if(queue.length<3)queue.push(d);
-}
-function press(d,id){
- if(mode!=='game'||held.some(h=>h.id===id))return;
- held.push({d,id});repeatAt=time()+203;enqueue(d);
-}
-function release(id){held=held.filter(h=>h.id!==id)}
 function walk(target){
  if(mode!=='game'||target<0||target>=N)return;
  clearInput();

@@ -1,6 +1,5 @@
 // Short, silent-readable scenes. Each beat cues a line, two expressions and a sound.
 // Time advances only while the page is visible. Skipping has no queued timers.
-let film=null;
 const shorts=[
  null,
  {name:'Undercover',end:8480,beats:[
@@ -67,31 +66,7 @@ function filmSound(tag){
  if(tag==='party'){shush(2610,.12,.32);wheek(.04,false);wheek(.23,true);wheek(.47,false);chime(86,.65,.09)}
  if(tag==='plop'){tone(400,90,.155,.23);tone(340,200,.072,.17,.11)}
 }
-function showShorts(){
- const open=[false,true,true,!!save.best[levels.length-1],allStars()];
- const caption=['',worlds[1],worlds[2],open[3]?'Ending':'Clear stage 18',open[4]?'Bonus ending':'Earn all '+starMax+' stars'];
- modal('shorts','Cutscenes',
-  shorts.slice(1).map((f,k)=>{
-   const n=k+1,title=open[n]?f.name:icon('lock')+(n===3?'Ending':'Bonus ending');
-   return button('story'+n,'<span class="sceneName">'+title+'</span><small>'+caption[n]+'</small>','filmBtn'+(n===4&&open[n]?' trophy':''));
-  }).join('')+button('return','Back','gold'));
- portrait(true);
- for(let n=1;n<shorts.length;n++){
-  $('story'+n).disabled=!open[n];
-  if(open[n])$('story'+n).onclick=()=>startFilm(n,'shorts');
- }
- $('return').onclick=pauseMenu;
-}
-function visitStage(n){
- dismiss();save.intro=0;loadStage(n);
- if(n===6||n===12)startFilm(n/6);
-}
-function startFilm(which,after='game'){
- if(after==='shorts')dismiss(true);
- const story=shorts[which],t=time();
- film={story,which,after,last:t,elapsed:0,next:0,beat:0};
- $('dialogue').hidden=true;
- $('theater').setAttribute('aria-label',story.name);
+function stageScene(which){
  $('farProps').innerHTML=which===2?shooting:'';
  if(which>2)stageFinale(which);
  else $('nearProps').innerHTML=which===1?maple+'<use href="#palCarrot" id="snatched"/>':
@@ -103,36 +78,7 @@ function startFilm(which,after='game'){
   film.crops.push({el:$('car'+j),x,y:262+(j%4)*11,when:2340+j*161,angle:side*(48+(j*31)%78),k:.68+((j*13)%11)*.033,landed:false});
  }
  theme=Math.min(which,2);document.body.dataset.world=which===4?3:theme;
- setCover('movie');changeTrack();runFilm(t);
- $('skip').focus({preventScroll:true});
 }
-function finishFilm(){
- if(!film)return;
- const {which,after}=film;film=null;
- $('endCard').hidden=true;$('endCard').replaceChildren();
- $('theater').removeAttribute('data-ending');
- $('story').removeAttribute('data-finale');
- $('dialogue').hidden=true;
- $('farProps').replaceChildren();$('nearProps').replaceChildren();
- for(const id of ['biscuit','pepper']){
-  $(id).removeAttribute('transform');$(id).removeAttribute('class');
- }
- if(which>2&&after!=='shorts'){
-  if(which===3)save.lastPicnic=false;
-  if(which===4)save.celebrated=true;
-  // Write just the flags. The save already points to the next playable stage.
-  writeSave();
-  const following=nextEnding();
-  if(following){startFilm(following,after);return}
- }
- theme=floor(level/6);document.body.dataset.world=theme;
- setCover('game');changeTrack();entered=time();resize();
- if(after==='shorts')showShorts();
- else if(after==='victory')completion();
- else if(after==='resume')enterPuzzle();
- else board.focus({preventScroll:true});
-}
-$('skip').onclick=finishFilm;
 function cueFilm([ms,who,words,a,b,sound]){
  if(who!==null){
   $('dialogue').hidden=who<0;

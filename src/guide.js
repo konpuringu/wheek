@@ -14,9 +14,3 @@ function credits(){
  modal('credits','Wheek!','<p>Starring Biscuit and Pepper</p><div class="tag">Original soundtrack</div>'+tunes.map((t,i)=>'<p>'+t+'<br><small>'+[...worlds,'Ending','Bonus ending'][i]+'</small></p>').join('')+'<div class="smallnote">Instruments from GeneralUser GS by S. Christian Collins. Type set in Lilita One and Fredoka.</div>'+button('return','Back','gold'));
  $('return').onclick=pauseMenu
 }
-function closeMenu(){
- if(mode==='complete')return;
- if(mode==='mapWin'||mode==='creditsWin')completion(false);
- else if(mode==='help'||mode==='credits'||mode==='shorts')pauseMenu();
- else dismiss()
-}

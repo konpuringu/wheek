@@ -1,3 +1,4 @@
+const svgStar='M0 -16Q2 -2 12 0Q2 2 0 16Q-2 2 -12 0Q-2 -2 0 -16';
 // Vector portraits for the title and story interludes, with independently
 // posed eyes, mouth, ears, whiskers and paws. Feet touch y=215.
 function drawFriend(black){

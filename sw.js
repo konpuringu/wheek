@@ -2,11 +2,11 @@
 // project on the same origin owns just the caches under its own scope.
 const scope = self.registration.scope;
 const prefix = 'wheek:' + scope + ':';
-const version = prefix + '6a253085817967f31377';
+const version = prefix + '84e982d369b934ad8460';
 const files = {
-  "index.html": "sha256-V5epmxHIx5A7jmkPTSrNRAhW0uLP4P6tDXzy0Sh9ERA=",
-  "Wheek.html": "sha256-CDYRo5hWE4+ryQdqVKkZkZVCdodYrgZwr3lBTl0h3mc=",
-  "manifest.webmanifest": "sha256-fuieEn3srTvpAhxQTo0HradL7acfyde8OnnXBEkIz/M=",
+  "index.html": "sha256-5Dn/uslXCeSQ2jUCwAqFk0dRo5ZrbMBldykqolZRU/I=",
+  "Wheek.html": "sha256-WgXdwKJ4PkefC7XFMWxV+O1/9sySgTgogC56mtajdHA=",
+  "manifest.webmanifest": "sha256-kRdS3g+qEsBY8tHU9TDp8g88epGRNhvlxmItNHF8o9Q=",
   "icons/apple-touch-icon.png": "sha256-1UPZEzlJuS9lPC5mV/eVQNkQb8KV5uFd21C6fmRH0iY=",
   "icons/wheek-32.png": "sha256-i5L168sawdkL3Oc8yip++KU6ueJ8QSE/qW2wuCPp7Tw=",
   "icons/wheek-192.png": "sha256-v8jpR7Q4Bdw6kKBk0dF0rrITuL8EjXu9wsdZCsxtWXQ=",
@@ -15,7 +15,12 @@ const files = {
   "tune1.mp3": "sha256-e7+S2Mn/0ZW7vDNiCv7fbE8WIbhNNQAM20vDAiDBX/c=",
   "tune2.mp3": "sha256-KSQldafQh3rgpiQndUsrnils0JEHbe3qdqpJiSIblZg=",
   "tune3.mp3": "sha256-lYvcELSiOxiGWLB6yW8bpNnJjKZSnmnmRpGACY21z3Q=",
-  "tune4.mp3": "sha256-9HEF3PmvKGo49dY3ovc5KnlWN8gGECsbLS6q0jcfu/8="
+  "tune4.mp3": "sha256-9HEF3PmvKGo49dY3ovc5KnlWN8gGECsbLS6q0jcfu/8=",
+  "burrows/grotto.mp3": "sha256-+UqQ5pJhaz+Sz14rdG5UVOwOT7U8e17vSLLpZO7H0Ms=",
+  "burrows/honeybell.mp3": "sha256-ZZut+tAUeLrTrQgVB/2pnQ44Lxca+qEmQajNmERquaI=",
+  "burrows/starfall.mp3": "sha256-NxpETBdI+J6V63u9dbOVAd16UoeMBmnPdowshmJ9nR8=",
+  "burrows/duet.mp3": "sha256-LUaQfWCAmXP5Ant42RKYuFPbwi3LZmj954VUwnhXY9A=",
+  "burrows/parade.mp3": "sha256-zNUQQToQbkP+Qfr7dQP58uLm+jatYMBOTshznNe+kt0="
 };
 const urls = new Map(Object.entries(files).map(([path, hash]) => [
   new URL(path, scope).href, hash

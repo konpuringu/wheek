@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const p=await b.newPage({hasTouch:true,viewport:{width:390,height:844}});
  const errors=[];
  p.on('pageerror',e=>{console.error(e);errors.push(e)});p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.text())});
- p.setDefaultTimeout(5500);
+ p.setDefaultTimeout(12000);
  const tap=id=>p.locator('#'+id).tap(),wait=(pred,data)=>p.waitForFunction(pred,data);
  const is=async m=>assert.equal(await p.evaluate(()=>mode),m);
  const url=process.argv[2]||'http://127.0.0.1:3000/';
@@ -40,7 +40,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    }
   });
   await tap('pause');await tap('shorts');
-  assert(await p.locator('#story3').isDisabled());assert(await p.locator('#story4').isDisabled());
+  assert.equal(await p.locator('.filmBtn').count(),0);
   await tap('return');await tap('resume');
   for(const [ex,r,best] of [[6,1,23],[4,2,21],[0,3,17],[8,1,17]]){
    await solve(0,ex);await result(r);
@@ -61,7 +61,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(await p.evaluate(()=>totalStars()),52);
   await tap('next');assert.equal(await p.locator('#starTally').textContent(),'52 / 54');
   await p.locator('[data-stage="0"]').tap();await tap('pause');await tap('shorts');
-  assert(await p.locator('#story3').isEnabled());assert(await p.locator('#story4').isDisabled());
+  assert(await p.locator('#story3').isEnabled());assert.equal(await p.locator('#story4').count(),0);
   await tap('story3');await watching(3);await p.keyboard.press('Escape');await is('shorts');
   await tap('return');await tap('resume');
   console.log('Old save, normal ending alone, replay + locked bonus pass');

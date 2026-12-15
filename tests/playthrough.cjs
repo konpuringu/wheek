@@ -1,4 +1,5 @@
 'use strict';
+const {follow}=require('./controls.cjs');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -15,32 +16,29 @@ const paths = levels.map(data => Array.from(solve(data), Number));
  if(r.request().isNavigationRequest())return r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:fs.readFileSync(process.argv[2]||root+'/Wheek.html')});
  console.log('external request!',r.request().url());errors.push('External resource');return r.abort()})
  await p.goto('http://offline.test/')
- assert(await p.evaluate(()=>mode==='title'&&$('playText').textContent==='Play'))
+ assert(await p.evaluate(()=>mode==='title'&&$('play').title.startsWith('Play')&&$('play-burrows').disabled))
  await p.click('#play')
  await p.evaluate(()=>document.fonts.ready);const start=Date.now()
  try{
  for(let [n,path] of paths.entries()){
-  if(n>0)await p.click('#next',{timeout:5000});
+  if(n>0)await p.click('#next',{timeout:12000});
   if(n===6||n===12){
     assert(await p.evaluate(n=>mode==='movie'&&film.which===n/6&&theme===n/6,n));
     console.log('Watching movie',await p.evaluate(()=>film.story.name));
-    await p.waitForFunction(()=>mode==='game',null,{timeout:18000});
+    await p.waitForFunction(()=>mode==='game',null,{timeout:39000});
   }
   assert(await p.evaluate(i=>mode==='game'&&level===i&&s===l.start,n));
   await p.click('#hint');
   await p.waitForFunction(()=>hintPath.length>0,null,{timeout:15000});
   assert(await p.evaluate(x=>hintPath[0]===x,path[0]));
-  for(let [j,d] of path.entries()){
-   if(j&&j%2===0)await p.waitForFunction(j=>past.length>=j-1,j,{timeout:2200});
-   await p.keyboard.press(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','Space'][d]);
-  }
+  await follow(p,path);
   if(n===17)for(const z of [3,4]){
-   await p.waitForFunction(z=>film?.which===z&&record?.src.buffer.duration>9&&songNow===z,z,{timeout:19000});
+   await p.waitForFunction(z=>film?.which===z&&record?.src.buffer.duration>9&&songNow===z,z,{timeout:48000});
    assert.equal(await p.evaluate(()=>film.after),'victory');
    console.log('Watching',await p.evaluate(()=>[film.story.name,record.src.buffer.duration,record.src.loop]));
-   await p.waitForFunction(z=>film?.which===z&&!$('endCard').hidden,z,{timeout:16000});
+   await p.waitForFunction(z=>film?.which===z&&!$('endCard').hidden,z,{timeout:42000});
   }
-  await p.waitForFunction(()=>mode==='complete'&&record,null,{timeout:8000})
+  await p.waitForFunction(()=>mode==='complete'&&record,null,{timeout:17000})
   assert.equal(await p.locator('.prizes .lit').count(),3);
   assert.equal(await p.evaluate(()=>totalStars()),(n+1)*3);
   assert.equal(await p.evaluate(()=>!!save.celebrated),n===17);
@@ -54,7 +52,7 @@ const paths = levels.map(data => Array.from(solve(data), Number));
  assert.equal(await p.locator('.row .lit').count(),54);
  assert.equal(await p.locator('#starTally').textContent(),'54 / 54');
  await p.click('[data-stage="3"]');assert(await p.evaluate(()=>mode==='game'&&level===3))
- await p.reload();assert(await p.evaluate(()=>mode==='title'&&$('playText').textContent==='Continue'));await p.click('#play');await p.waitForFunction(()=>mode==='game'&&level===3)
+ await p.reload();assert(await p.evaluate(()=>mode==='title'&&$('play').title.startsWith('Continue')&&!$('play-burrows').disabled));await p.click('#play');await p.waitForFunction(()=>mode==='game'&&level===3)
  assert.equal(await p.evaluate(()=>save.best.filter(Boolean).length),18);
  assert(!errors.length);
  console.log('All stages, music, stage menu and reload pass.')

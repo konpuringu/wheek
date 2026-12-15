@@ -25,7 +25,7 @@ function pauseMenu(){
   '<label>Effects<input type="range" min="0" max="100" id="fx" aria-label="Effects volume"></label>'+
   '<button class="track" id="soundOpts"></button>'+
   button('resume','Resume','gold')+'<div class="controls">'+button('stages','Stages')+button('help','How to play')+'</div>'+
-  '<div class="smallrow links"><div class="primary-links"><button id="shorts">Cutscenes</button><button id="backTitle">Title screen</button></div>'+copy+'<button id="credits">Credits</button></div>');
+  '<div class="smallrow links"><div class="primary-links"><button id="shorts">Cutscenes</button><button id="backTitle">Choose world</button></div>'+copy+'<button id="credits">Credits</button></div>');
  portrait(s.q>=0);
  function soundLabel(){
   $('soundOpts').textContent=save.muted?'Sound off · Tap to unmute':'♫  '+tunes[theme];
@@ -34,9 +34,15 @@ function pauseMenu(){
  soundLabel();
  $('soundOpts').onclick=()=>{toggleMute();soundLabel()};
  for(let k of ['music','fx']){
-  $(k).oninput=()=>{save[k]=+$(k).value/100;save.muted=false;unlock();levelsAudio();audioIcon();persist();soundLabel()};
+  $(k).oninput=()=>{save[k]=+$(k).value/100;setMuted(false);unlock();levelsAudio();audioIcon();writeSave();soundLabel()};
   if(k==='fx')$(k).onchange=()=>soundFX('pet');
  }
  $('shorts').onclick=showShorts;$('backTitle').onclick=showTitle;
  $('resume').onclick=()=>dismiss();$('stages').onclick=stageMenu;$('help').onclick=guide;$('credits').onclick=credits
+}
+function closeMenu(){
+ if(mode==='complete')return;
+ if(mode==='mapWin'||mode==='creditsWin')completion(false);
+ else if(mode==='help'||mode==='credits'||mode==='shorts')pauseMenu();
+ else dismiss()
 }
