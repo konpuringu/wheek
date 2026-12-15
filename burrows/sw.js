@@ -2,10 +2,10 @@
 // project on the same origin owns just the caches under its own scope.
 const scope = self.registration.scope;
 const prefix = 'wheek-burrows:' + scope + ':';
-const version = prefix + '69c5607b144b771ca969';
+const version = prefix + '8d32ceea5605a681a3c8';
 const files = {
-  "index.html": "sha256-KcNRgRGgYYSuFVAh6jtzatu6GBTxMsHU469pWE7uVg4=",
-  "Burrows.html": "sha256-MFBczuCtZ5wF09gsG0e0NYQFuzYn+TD6+sEJ5M2m7iI=",
+  "index.html": "sha256-ai73LmlP/0Zvp/273DF5HV9xgEj3kc82GXfc+zLh8Dg=",
+  "Burrows.html": "sha256-P4m9TGv9u50E2vezG5e/+ixWJTDyxpLBue8KYSqyl2o=",
   "grotto.mp3": "sha256-+UqQ5pJhaz+Sz14rdG5UVOwOT7U8e17vSLLpZO7H0Ms=",
   "manifest.webmanifest": "sha256-yzcme4OYqpvxYSi+ldrVz78QAJ3HZ075lZLnLhdaQP4=",
   "icons/apple-touch-icon.png": "sha256-Bri3L621BvHnoUEYrsaxQMVvOmDy26BOvKtyrCqgpyk=",

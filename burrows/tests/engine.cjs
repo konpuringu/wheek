@@ -92,3 +92,27 @@ for(const data of levels.slice(0,2)){
  assert.equal(good.size,states.length,l.title+' has a dead end');
  console.log(l.title,'can be finished from all',states.length,'positions');
 }
+
+// In Double Dig the passage above the ring corridor lets Pepper return.
+// The ledge under the rolling rock keeps the second rock out of that passage.
+// Check every winning board, including detours where Pepper gets the carrot.
+const team=parseLevel(levels[4]),pending=[team.start],visited=new Set([keyOf(team.start)]);
+let finishes=0;
+while(pending.length){
+ const s=pending.pop();
+ if(finished(team,s)){
+  finishes++;
+  const friend=transition(team,s,4);
+  assert(team.step[team.goal].some(i=>i>=0&&pathTo(team,friend,i)!==null),
+   'The other pig cannot walk back to the carrot in '+keyOf(s));
+  continue;
+ }
+ for(let d=0;d<=4;d++){
+  const next=transition(team,s,d);
+  if(!next)continue;
+  const id=keyOf(next);
+  if(!visited.has(id)){visited.add(id);pending.push(next)}
+ }
+}
+assert(finishes>0);
+console.log(team.title,'lets the pigs reunite in all',finishes,'finishing positions');
