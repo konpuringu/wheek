@@ -2,9 +2,17 @@
 
 Help Biscuit and Pepper push crates, build bridges, and snack their way through 18 puzzles. Eat all the hay and ring treats before taking the carrot.
 
-**[Download Wheek.html](https://github.com/konpuringu/wheek/raw/refs/heads/main/Wheek.html)** and open the saved file in a modern browser. The game, illustrations, and five music tracks are all in that one file.
+**[Play Wheek!](https://konpuringu.github.io/wheek/)** · [Download the self-contained HTML game](https://github.com/konpuringu/wheek/raw/refs/heads/main/Wheek.html)
 
 ![Biscuit on the first puzzle at Clover Creek](docs/wheek.png)
+
+## Play offline on iPhone or iPad
+
+1. Open [Wheek!](https://konpuringu.github.io/wheek/) in Safari while online.
+2. Tap **Share → Add to Home Screen**. Leave **Open as Web App** on if shown, then tap **Add**.
+3. Open the Biscuit icon while still online. Wait for **Ready offline** on the title screen. Now you can play all 18 puzzles and hear the music without a connection.
+
+Keep using the Home Screen icon for the same save. Safari and the installed app can have separate storage. If iOS clears the saved files, open the app online again to download them.
 
 ## How to play
 
@@ -33,14 +41,14 @@ From the repository root, start a local web server and open [localhost:3000](htt
 python3 -m http.server 3000 --bind 127.0.0.1
 ```
 
-For static hosting, serve `index.html`, `Wheek.html`, and `tune0.mp3` through `tune4.mp3` together. The web version loads music as needed. **Pause → Save offline copy** downloads the single-file version.
+GitHub Pages serves the root of the `gh-pages` branch. To publish a tested commit from `main`, fast-forward `gh-pages` to the same commit. For other static hosts, serve `index.html`, `Wheek.html`, `manifest.webmanifest`, `sw.js`, `icons/` and all five `tune*.mp3` tracks together over HTTPS. **Pause → Save offline copy** downloads a standalone HTML file.
 
 ## Build and test
 
 Edit the files in [src](src). The maps live in [levels.js](src/levels.js). The build runs the puzzle solver to compute hints and three-star targets. It needs Node.js 18 or newer and uses only built-in modules.
 
 ```sh
-node tools/build.cjs          # Rebuild both HTML files
+node tools/build.cjs          # Rebuild both HTML files and the offline cache list
 node tools/build.cjs --check  # Check that the committed builds match the source
 node tests/optimal.cjs        # Independently verify the minimum moves for each puzzle
 ```
@@ -52,9 +60,12 @@ npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/playthrough.cjs
 node tests/ratings.cjs
+node tests/offline.cjs
 ```
 
-The offline playthrough solves all 18 puzzles and checks the music, cutscenes, and saved progress. The ratings test covers star thresholds, replays, and earning the final star on different stages.
+The playthrough solves all 18 puzzles and checks the music, cutscenes, and saved progress. The ratings test covers star thresholds, replays, and earning the final star on different stages. The offline test stops its own web server before reopening the game. Run it with `--webkit` to use Playwright's WebKit browser.
+
+To redraw the icons from Biscuit's cutscene artwork, run `node tools/icons.cjs` with Playwright and Chromium installed, then rebuild.
 
 ## Music and fonts
 

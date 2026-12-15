@@ -1,0 +1,31 @@
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/wheek-32.png">
+<meta name="application-name" content="Wheek!">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wheek!">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+#offlineStatus {
+  position:absolute; bottom:max(2.8dvh, env(safe-area-inset-bottom));
+  left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:.4em; white-space:nowrap;
+  padding:.33em .86em; border-radius:2em;
+  background:rgba(255,253,224,.88); color:#225439;
+  font:clamp(12px,min(2dvh,3.55vw),18px)/1.2 Fredoka,sans-serif;
+}
+#offlineStatus svg { width:1.27em; height:1.27em; }
+#offlineStatus:not([data-state=ready]) .tick { display:none }
+#offlineStatus[data-state=error] { color:#7e341a }
+@media (max-height:560px) and (orientation:landscape) {
+ #offlineStatus {left:max(10px,env(safe-area-inset-left));top:12px;bottom:auto;transform:none}
+}
+@media (max-height:560px) and (max-aspect-ratio:3/2) {
+ #offlineStatus {top:auto;left:50%;transform:translateX(-50%);bottom:1dvh;font-size:11px}
+}
+@media (orientation:landscape) {
+ #frontSound,#skip,#nav{right:max(env(safe-area-inset-right),2vw)}
+ #logo{left:max(env(safe-area-inset-left),2vw)}
+}
+</style>
