@@ -1,5 +1,5 @@
 const routes=@@ROUTES;
-const names=['Biscuit','Pepper'],worlds=['Glowcap Grotto'];
+const names=['Biscuit','Pepper'],worlds=['Glowcap Grotto','Honeybell Hollow','Starfall Springs'];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const saveKey='wheek-burrows-v1';
 const save={best:[],music:.65,fx:.72,muted:false,stage:0,moves:[]};
@@ -7,6 +7,11 @@ try{
  const stored=JSON.parse(localStorage.getItem(saveKey));
  if(stored&&Array.isArray(stored.best)&&Number.isInteger(stored.stage))Object.assign(save,stored);
 }catch{}
+// Continue a completed prototype at the first new puzzle. In-progress
+// positions in the original five keep their exact move history.
+if(!save.edition&&save.stage===4&&save.best[4]&&!save.moves?.length)save.stage=5;
+save.edition=1;
+let encore=false;
 let mode='game',past=[],motion=null,queue=[],held=[],repeatAt=0,auto=false;
 let bumped=0,entered=0,lastStep=0,winning=0,pose=[1,-1],munch=[0,0],particles=[],barks=[];
 let bites=[null,null],popcorn=[0,0],hintPath=[],hintID=0,rescue=-1,noticeTimer=0;
@@ -18,8 +23,11 @@ function persist(){
 function tip(message,duration=0){
  clearTimeout(noticeTimer);
  let text=l.tip;
- if(s.rocks.includes(active(s)-W))text='Step aside to let the rock drop.';
- if(s.ate===l.total)text=buddy(s)===l.goal?'Switch to '+names[1-s.turn]+' for the carrot!':'Carrot time! Follow that lovely crunch.';
+ if(!s.up&&active(s)>=W&&s.rocks.includes(active(s)-W))text='Step aside to let the rock drop.';
+ if(l.need&&s.filled===l.need)text='Gate open! You can walk across a full pot.';
+ if(l.stars.length&&s.up)text='Gravity is up! Step on a star to bring rocks back down.';
+ if(l.need&&s.filled!==l.need&&s.ate===l.total)text='Snacks packed! Fill the honey pots to open the gate.';
+ else if(s.ate===l.total)text=buddy(s)===l.goal?'Switch to '+names[1-s.turn]+' for the carrot!':'Carrot time! Follow that lovely crunch.';
  $('tip').textContent=message||text;
  if(duration)noticeTimer=setTimeout(()=>tip(),duration);
 }
@@ -49,7 +57,7 @@ function remember(d,next){
  s=next;
 }
 function loadStage(n,resume=null){
- level=n;l=parseLevel(levels[n]);s=l.start;
+ encore=false;level=n;theme=Math.floor(n/6);document.body.dataset.world=theme;l=parseLevel(levels[n]);s=l.start;
  mode='game';past=[];pose=[s.p%W>W/2?-1:1,-1];cache.clear();resetMotion();
  cacheRoute(s,Array.from(routes[n],Number));
  if(Array.isArray(resume))for(const d of resume){
@@ -84,8 +92,9 @@ function munchFX(k,pos,finish){
 function blocked(d){
  const cell=l.step[active(s)][d];
  if(cell>=0&&cell===buddy(s))tip('Tap your friend or press Space to switch pigs.',2200);
- else if(s.rocks.includes(cell)){
-  tip(!DX[d]?'Rocks only move sideways. Try digging underneath.':'A rock needs an empty space. Try another side or undo.',2400);
+ else if(closed(l,s,cell))tip('Fill every honey pot with a rock to open this gate.',2400);
+ else if(cell>=0&&s.rocks.includes(cell)){
+  tip(!DX[d]?'Push sideways, or dig away the support.':'A rock needs an empty space. Try another side or undo.',2400);
  }else if(l.raw[cell]==='T')tip('Someone’s sitting in the other tunnel!',2200);
  if(time()-bumped>420){
   soundFX('bump');
@@ -107,20 +116,23 @@ function move(d){
  let duration=travel;
  for(const e of events){
   e.start=e.kind==='push'?0:duration;
-  e.cells=Math.floor(e.to/W)-Math.floor(e.from/W);
-  e.length=e.kind==='push'?travel:reduce.matches?0:e.kind==='roll'?200:128*Math.sqrt(e.cells);
+  e.cells=Math.abs(Math.floor(e.to/W)-Math.floor(e.from/W));
+  e.length=e.kind==='push'?travel:reduce.matches?0:e.kind==='sink'?230:e.kind==='roll'?200:128*Math.sqrt(e.cells);
   duration=e.start+e.length;
  }
  if(!reduce.matches&&events.some(e=>e.kind!=='push'))duration+=92;
  const start=lastStep=time();
  motion={from,d,start,duration,travel,push,dig,via,warp,ate,swap,events};
  remember(d,next);
- if(dig)burrowSound('dig');
+ if(from.up!==s.up)burrowSound(s.up?'rise':'lower');
+ else if(dig)burrowSound('dig');
  else if(!push)soundFX(swap?'swap':warp?'warp':'step',past.length);
  if(ate)soundFX(l.raw[active(s)]==='h'?'hay':'ring');
  if(hintPath.length&&hintPath[0]===d){
   hintPath.shift();if(hintPath.length)showHint();else{clearHint();tip()}
  }else{clearHint();tip()}
+ if(!hintPath.length&&from.filled!==s.filled)
+  tip(s.filled===l.need?'Honey gate open!':'One down! A rock for the other pot, please.',1900);
  if(!swap&&active(s)===l.goal&&s.ate!==l.total)tip('So close! Eat all the hay and rings first.',2400);
  counters();persist();
  if(finished(l,s)){
@@ -133,13 +145,18 @@ function stepGame(t){
   const a=motion,elapsed=t-a.start;
   if(a.dig&&!a.dug&&elapsed>=a.travel*.25){a.dug=true;crumbs(a.via,a.d)}
   for(const [i,e] of a.events.entries()){
-   if(!e.started&&elapsed>=e.start){e.started=true;burrowSound(e.kind,e.cells)}
+   if(!e.started&&elapsed>=e.start){e.started=true;burrowSound(e.kind==='fall'&&e.to<e.from?'lift':e.kind,e.cells)}
    const continued=a.events[i+1]?.which===e.which;
    if(!e.done&&elapsed>=e.start+e.length){
     e.done=true;
     if(!continued){
-     if(e.kind!=='push')burrowSound('land');
-     scatter(e.to,'dust');
+     if(e.kind==='sink'){
+      scatter(e.from,'snack');
+      if(e.open){burrowSound('gate');for(const i of l.gates)scatter(i,'swap')}
+     }else{
+      if(e.kind!=='push')burrowSound('land');
+      scatter(e.to,'dust');
+     }
     }
    }
   }
@@ -149,13 +166,16 @@ function stepGame(t){
     if(a.ate||winning)munchFX(s.turn,active(s),!!winning);
     else if(a.swap){scatter(active(s),'swap');bark(active(s),names[s.turn]+'!',600)}
     else if(a.warp){scatter(active(s),'swap');bark(active(s),'Pop!',510)}
-    else if(a.dig&&s.rocks.includes(active(s)-W))bark(active(s)-W,'Nice hat!',640);
+    else if(a.from.up!==s.up){scatter(active(s),'swap');bark(active(s),s.up?'Wheee!':'Plop!',580)}
+    else if(!s.up&&a.dig&&active(s)>=W&&s.rocks.includes(active(s)-W))bark(active(s)-W,'Nice hat!',640);
     else if(a.dig&&rand(4)===0)bark(active(s),choose(['Dig dig!','Ptooey!','Sniff…']),510);
    }
   }
  }
  if(mode==='win'&&t>winning+1370){
-  if(level===levels.length-1)startFilm(1,'victory');else completion();
+  const ending=nextEnding();
+  if(ending)startFilm(ending,'victory');
+  else completion();
  }
  if(mode!=='game'||motion)return;
  if(queue.length){
@@ -203,7 +223,8 @@ function walk(target){
  if(path?.length){queue=path;auto=true}
  else{
   soundFX('bump');
-  if(l.walls[target])bark(target,'Too tough!',590);
+  if(closed(l,s,target))tip('Fill every honey pot with a rock to open this gate.',2400);
+  else if(l.walls[target])bark(target,'Too tough!',590);
   else tip(s.q>=0?'Try switching pigs, or ask for a hint.':'No clear path yet. Try digging or pushing a rock.',2050);
  }
 }

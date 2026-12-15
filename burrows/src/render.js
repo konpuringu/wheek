@@ -12,12 +12,16 @@ function crumbs(i,d){
 function drawStones(t){
  const events=motion?.events||[],elapsed=t-motion?.start;
  for(const [which,i] of s.rocks.entries()){
-  let [x,y]=xy(i),lean=0,lift=0;
+  let [x,y]=xy(i),lean=0,lift=0,scale=1,visible=i>=0;
   if(!reduce.matches)for(const [n,e] of events.entries()){
    if(e.which!==which)continue;
    const k=float01((elapsed-e.start)/e.length);
    const [u,v]=xy(e.from),[a,b]=xy(e.to);
    if(k<1){
+    visible=true;
+    if(e.kind==='sink'){
+     x=u;y=v+6*k;scale=1-k*k;lean=k*.8;break;
+    }
     // A rolling stone moves out of the column before dropping into the
     // diagonal cell. Vertical speed builds as it leaves its support.
     const f=e.kind==='roll'?1-(1-k)**2:k*k*(3-2*k);
@@ -26,11 +30,12 @@ function drawStones(t){
     break;
    }
    if(events[n+1]?.which!==which&&e.kind!=='push'){
-    lift=3.1*sin(pi*float01((elapsed-e.start-e.length)/92));
+    lift=(s.up?-3.1:3.1)*sin(pi*float01((elapsed-e.start-e.length)/92));
    }
   }
-  shadow(x,y,18);
-  pen.save();pen.translate(x+20,y+19-lift);pen.rotate(lean);
+  if(!visible)continue;
+  shadow(x,y,18*scale);
+  pen.save();pen.translate(x+20,y+19-lift);pen.rotate(lean);pen.scale(scale,scale);
   stamp(stone,-20,-20);
   pen.rotate((x-xy(l.start.rocks[which])[0])/18);
   stamp(flecks,-20,-20);pen.restore();
@@ -38,7 +43,7 @@ function drawStones(t){
 }
 function drawFloor(t,f){
  const a=motion,ready=s.ate===l.total;
- stamp(island,0,0);
+ stamp(island,0,0);mechanisms(t,f);
  for(let i=0;i<N;i++){
   const ch=l.raw[i],[x,y]=xy(i);
   if(l.dirt[i]&~s.dug)stamp(soilTiles[i%4],x,y);
@@ -71,7 +76,7 @@ function burrowPig(index,t,f){
  const reach=a.dig?hop:a.push?hop*.52:0;
  let duck=0;
  for(const e of a.events){
-  if(e.to===active(s)-W)duck=sin(pi*float01((t-a.start-e.start-e.length+22)/110));
+  if(e.to>=0&&e.to===active(s)-W)duck=sin(pi*float01((t-a.start-e.start-e.length+22)/110));
  }
  const u=x+20-DX[a.d]*40*(1-f),v=y+35-DY[a.d]*40*(1-f);
  pen.save();pen.translate(u,v);

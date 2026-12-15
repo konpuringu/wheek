@@ -12,14 +12,15 @@ function minimum(l,exclude=''){
   const next=[];
   while(layer.length){
    const s=layer.pop();
-   const key=[s.p,s.q,s.turn,s.dug,s.ate,...s.rocks].join(',');
+   const key=[s.p,s.q,s.turn,s.dug,s.ate,s.filled,s.up,...s.rocks].join(',');
    if(seen.has(key))continue;
    seen.add(key);
    if(finished(l,s))return cost;
    for(let d=0;d<=4;d++){
     const events=[],n=transition(l,s,d,false,events);
     if(!n)continue;
-    if(exclude==='dig'&&s.dug!==n.dug||exclude==='tunnel'&&l.raw[active(n)]==='T'||
+    if(exclude==='star'&&s.up!==n.up||exclude==='gate'&&l.raw[active(n)]==='G'||
+       exclude==='dig'&&s.dug!==n.dug||exclude==='tunnel'&&l.raw[active(n)]==='T'||
        exclude==='Biscuit'&&n.p!==s.p||exclude==='Pepper'&&n.q!==s.q||
        exclude&&events.some(e=>e.kind===exclude))continue;
     (d===4?layer:next).push(n);
@@ -29,23 +30,33 @@ function minimum(l,exclude=''){
  }
  return Infinity;
 }
-const required=[['dig','push','fall'],['dig','fall'],['roll'],['push','roll','tunnel'],['roll','Biscuit','Pepper']];
+const required=[['dig','push','fall'],['dig','fall'],['roll'],['push','roll','tunnel'],['roll','Biscuit','Pepper'],
+ ['tunnel','push','fall'],['push','gate'],['gate','roll'],['gate','fall','push'],
+ ['gate','push','Biscuit','Pepper'],['gate','roll','tunnel'],['gate','tunnel','Biscuit','Pepper'],
+ ['star','fall'],['star','roll'],['star','roll','gate'],['star','gate','Biscuit','Pepper'],
+ ['star','gate','roll'],['star','gate','tunnel','Biscuit','Pepper']];
 for(const [index,data] of levels.entries()){
  const l=parseLevel(data),route=solve(data),steps=route.replaceAll('4','').length;
  assert.equal(steps,minimum(l),l.title);
+ if(l.start.q>=0){
+  const handoffs={4:2,9:1,11:1,15:9,17:4};
+  assert.equal(route.length-steps,handoffs[index],'unnecessary handoff in '+l.title);
+ }
  let s=l.start;
  for(const d of Array.from(route,Number)){
   Object.freeze(s);Object.freeze(s.rocks);
   const events=[],n=transition(l,s,d,false,events);
   assert.deepEqual(n,transition(l,s,d),'optional animation trace must not affect the board');
   assert.equal(settle(l,n),n,'stable state');
-  assert.equal(new Set(n.rocks).size,n.rocks.length);
+  const visible=n.rocks.filter(i=>i>=0);
+  assert.equal(new Set(visible).size,visible.length);
+  assert.equal(visible.length+l.pots.filter(i=>l.cup[i]&n.filled).length,s.rocks.length);
   const replay=Array.from(s.rocks);
   for(const {which,from,to} of events){assert.equal(replay[which],from);replay[which]=to}
   assert.deepEqual(replay,Array.from(n.rocks));
   assert(!finished(l,s));s=n;
  }
- assert(finished(l,s));
+ assert(finished(l,s));assert.equal(s.filled,l.need);
  for(const rule of required[index])assert.equal(minimum(l,rule),Infinity,l.title+' can bypass '+rule);
  console.log(l.title,steps,'moves, requires',required[index].join(', '));
 }
@@ -96,23 +107,41 @@ for(const data of levels.slice(0,2)){
 // In Double Dig the passage above the ring corridor lets Pepper return.
 // The ledge under the rolling rock keeps the second rock out of that passage.
 // Check every winning board, including detours where Pepper gets the carrot.
-const team=parseLevel(levels[4]),pending=[team.start],visited=new Set([keyOf(team.start)]);
-let finishes=0;
-while(pending.length){
- const s=pending.pop();
- if(finished(team,s)){
-  finishes++;
-  const friend=transition(team,s,4);
-  assert(team.step[team.goal].some(i=>i>=0&&pathTo(team,friend,i)!==null),
-   'The other pig cannot walk back to the carrot in '+keyOf(s));
-  continue;
+for(const data of levels.filter(data=>data.slice(2).join('').includes('q'))){
+ const team=parseLevel(data),pending=[team.start],visited=new Set([keyOf(team.start)]);
+ let finishes=0;
+ while(pending.length){
+  const s=pending.pop();
+  if(finished(team,s)){
+   finishes++;
+   const friend=transition(team,s,4);
+   assert(team.step[team.goal].some(i=>i>=0&&pathTo(team,friend,i)!==null),
+    'The other pig cannot walk back to the carrot in '+team.title+' '+keyOf(s));
+   continue;
+  }
+  for(let d=0;d<=4;d++){
+   const next=transition(team,s,d);
+   if(!next)continue;
+   const id=keyOf(next);
+   if(!visited.has(id)){visited.add(id);pending.push(next)}
+  }
  }
- for(let d=0;d<=4;d++){
-  const next=transition(team,s,d);
-  if(!next)continue;
-  const id=keyOf(next);
-  if(!visited.has(id)){visited.add(id);pending.push(next)}
- }
+ assert(finishes>0);
+ console.log(team.title,'lets the pigs reunite in all',finishes,'finishing positions');
 }
-assert(finishes>0);
-console.log(team.title,'lets the pigs reunite in all',finishes,'finishing positions');
+
+assert.equal(settle(flat,setup([4,13],{up:true})).rocks[1],5,'hay blocks the left roll');
+const inverted=settle(flat,setup([4,13],{up:true,ate:flat.total}));
+assert.equal(inverted.rocks[1],3,'roll up and left on a ceiling');
+const vault=parseLevel(['Vault','','pOAG.ho.C','##..#....','.........','.........','.........','.........']);
+const trace=[];
+const opened=transition(vault,vault.start,1,false,trace);
+assert.deepEqual(trace.map(e=>e.kind),['push','sink']);
+assert.equal(opened.rocks[0],-1);
+assert.equal(opened.filled,1);
+assert.equal(transition(vault,{...vault.start,p:2},1),null);
+assert.equal(transition(vault,transition(vault,opened,1),1).p,3,'a filled pot and open gate are walkable');
+const sky=parseLevel(levels[12]);
+const flip=transition(sky,transition(sky,sky.start,1),1);
+assert(flip.up&&flip.rocks[0]<sky.start.rocks[0]);
+assert(!transition(sky,transition(sky,flip,3),1).up,'returning to a star toggles gravity again');

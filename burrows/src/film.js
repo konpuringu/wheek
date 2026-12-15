@@ -2,7 +2,7 @@
 // the props, voices and subtitles, so skipping never leaves a timer behind.
 let film=null;
 const shorts=[
- {name:'The Echo',end:9040,beats:[
+ {name:'The Echo',world:0,end:9040,beats:[
   [0,1,'Listen! This cave has an echo.','surprise','talk'],
   [2180,1,'Hello!','squint','beam'],
   [3210,2,'…hello…','surprise',''],
@@ -11,7 +11,7 @@ const shorts=[
   [7010,0,'WHERE?!','beam','surprise'],
   [7750,null,'','surprise','stare']
  ]},
- {name:'Emergency Supplies',end:10920,beats:[
+ {name:'Emergency Supplies',world:1,end:10920,beats:[
   [0,1,'I packed an emergency carrot.','surprise','talk'],
   [2420,0,'We had an emergency.','talk','surprise'],
   [4700,1,'When?','squint','talk'],
@@ -20,6 +20,50 @@ const shorts=[
   [8800,null,'','beam','beam'],
   [9390,-1,'','squint','squint'],
   [9940,-1,'','beam','beam']
+ ]},
+ {name:'The Last Crumb',world:1,end:12300,beats:[
+  [0,1,'Biscuit. Hold very still.','surprise','talk'],
+  [2080,0,'Is it a bee?','talk',''],
+  [3750,1,'She’s taking a crumb off your chin!','surprise','talk'],
+  [6220,0,'HEY! I was saving that!','talk','squint'],
+  [8270,1,'For when?','stare','talk'],
+  [9670,0,'In about two seconds.','talk','stare'],
+  [11500,null,'','stare','beam']
+ ]},
+ {name:'Light Lunch',world:2,end:14600,beats:[
+  [0,1,'This star makes things fall UP.','surprise','talk'],
+  [2420,0,'Even my lunch?!','talk',''],
+  [4360,1,'Especially your lunch.','surprise','beam'],
+  [6450,-1,'','beam','surprise'],
+  [7800,0,'Got it!','beam','surprise'],
+  [9150,0,'Um… how do I get down?','talk','squint'],
+  [11200,1,'Second lunch?','surprise','talk'],
+  [12900,-1,'','beam','beam']
+ ]},
+ {name:'Room for Two',world:2,end:21660,beats:[
+  [0,1,'One last carrot.','surprise','talk'],
+  [2230,0,'You take it, Pepper.','talk','surprise'],
+  [4730,1,'You saved it for me?','squint','talk'],
+  [6990,0,'It was a unanimous decision.','beam',''],
+  [9650,2,'Grrrrrroooooowl…','surprise','surprise'],
+  [11180,0,'My tummy would like a recount.','talk','stare'],
+  [13800,1,'How about we split it?','surprise','talk'],
+  [15820,2,'Deal!','beam','beam'],
+  [16900,-1,'','squint','squint'],
+  [17700,-1,'','beam','beam']
+ ]},
+ {name:'Make a Wheek',world:2,end:22000,beats:[
+  [0,1,'All 54 stars! Make a wish.','surprise','beam'],
+  [2720,0,'I wish for one carrot.','squint','surprise'],
+  [4950,1,'Just one?','squint','talk'],
+  [6490,0,'Per star.','beam','stare'],
+  [7940,-1,'','beam','surprise'],
+  [11050,1,'Biscuit?','surprise','talk'],
+  [12560,0,'Yes?','talk','squint'],
+  [13900,1,'I made the same wish.','surprise','beam'],
+  [16020,-1,'','surprise','surprise'],
+  [18400,2,'WHEEEEEEK!','beam','beam'],
+  [19400,-1,'','beam','beam']
  ]}
 ];
 const bag=`<g id="bag" stroke="#723925" stroke-width="6" stroke-linejoin="round">
@@ -34,9 +78,10 @@ const echo=`<g id="echo" stroke="#fffad4" stroke-width="8" fill="none" stroke-li
  <path d="M-28 -19Q-48 3 -28 21M-44 -38Q-80 0 -44 37M28 -19Q48 3 28 21M44 -38Q80 0 44 37"/>
 </g>`;
 function showShorts(){
- const unlocked=[true,!!save.best[levels.length-1]];
+ const unlocked=[true,!!save.best[5]||save.metPepper&&save.best[4],!!save.best[8],!!save.best[11],!!save.best[17],allStars()];
+ const locks=['','Clear stage 6','Clear stage 9','Clear stage 12','Clear stage 18','Earn all 54 stars'];
  modal('shorts','Cutscenes',shorts.map((f,i)=>button('story'+i,'<span class="sceneName">'+
-  (unlocked[i]?f.name:icon('lock')+'Finish the grotto')+'</span>','filmBtn')).join('')+button('return','Back','gold'));
+  (unlocked[i]?f.name:icon('lock')+locks[i])+'</span>',i===5&&unlocked[i]?'filmBtn trophy':'filmBtn')).join('')+button('return','Back','gold'));
  portrait(true);
  shorts.forEach((_,i)=>{
   $('story'+i).disabled=!unlocked[i];
@@ -50,18 +95,31 @@ function startFilm(which,after='game'){
  film={which,after,story,last:time(),elapsed:0,next:0};
  $('theater').setAttribute('aria-label',story.name);
  $('dialogue').hidden=true;
- $('nearProps').innerHTML=which?'<use href="#palCarrot" id="spare"/>'+bag:echo;
- setCover('movie');runFilm(time());$('skip').focus({preventScroll:true});
+ setCover('movie');changeTrack();
+ if(which<2)$('nearProps').innerHTML=which?'<use href="#palCarrot" id="spare"/>'+bag:echo;
+ else dressStage(which);
+ runFilm(time());$('skip').focus({preventScroll:true});
 }
 function finishFilm(){
  if(!film)return;
  const {which,after}=film;film=null;
- if(!which&&after==='game'){save.metPepper=true;writeSave()}
+ if(after==='game'){
+  save.shortsSeen=(save.shortsSeen||0)|(1<<which);
+  writeSave();
+ }
  for(const id of ['biscuit','pepper']){
   $(id).removeAttribute('transform');$(id).removeAttribute('class');
  }
- $('nearProps').replaceChildren();$('dialogue').hidden=true;
- setCover('game');entered=time();resize();
+ $('nearProps').replaceChildren();$('farProps').replaceChildren();$('dialogue').hidden=true;
+ $('endCard').hidden=true;$('endCard').replaceChildren();delete $('theater').dataset.ending;
+ if(after==='victory'||after==='resume'){
+  if(which===4)save.finalPending=false;
+  if(which===5)save.bonusPending=false;
+  writeSave();
+  const following=nextEnding();
+  if(following){startFilm(following,after);return}
+ }
+ setCover('game');changeTrack();entered=time();resize();
  if(after==='shorts')showShorts();
  else if(after==='victory')completion();
  else board.focus({preventScroll:true});
@@ -71,11 +129,12 @@ function cue([start,who,words,a,b]){
  film.beat=start;film.who=who;
  if(who!==null)$('dialogue').hidden=who<0;
  if(words){
-  $('speaker').textContent=names[who]||'Echo';$('line').textContent=words;$('dialogue').dataset.cast=who;
+  $('speaker').textContent=names[who]||(film.which===0?'Echo':start===9650?'Tummy':'Both');$('line').textContent=words;$('dialogue').dataset.cast=who;
   $('dialogue').classList.remove('fresh');void $('dialogue').offsetWidth;$('dialogue').classList.add('fresh');
  }
  $('biscuit').setAttribute('class',a);$('pepper').setAttribute('class',b);
  if(!mixer||save.muted||!save.fx)return;
+ if(film.which>=2){cartoonSound(film.which,start,who,words);return}
  if(who===2){
   for(let j=0;j<3;j++){
    const pitch=start===3210?785:994;
@@ -98,6 +157,7 @@ function runFilm(t){
  while(film.next<story.beats.length&&story.beats[film.next][0]<=elapsed)cue(story.beats[film.next++]);
  const progress=(at,ms)=>reduce.matches?+(elapsed>=at):float01((elapsed-at)/ms);
  const hop=(at,ms)=>sin(pi*progress(at,ms));
+ if(which>=2){animateStory(which,elapsed,progress,hop);return}
  for(const [idx,id] of ['biscuit','pepper'].entries()){
   const talk=film.who===idx||film.beat===9940?hop(film.beat,380):0;
   const leap=which?0:idx?hop(7090,390)*31:hop(7010,710)*100;

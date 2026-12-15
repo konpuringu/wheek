@@ -23,7 +23,9 @@ function showHint(){
   $('swap').classList.add('calling');tip('Switch to '+names[next.turn]+' with Space or the swap button.');return;
  }
  const roll=next.rocks!==s.rocks;
- tip(s.rocks.includes(active(next))?'Push the rock '+dir+'.':
+ tip(next.up!==s.up?'Step '+dir+' to turn gravity '+(next.up?'up.':'down.'):
+     next.filled!==s.filled?'Go '+dir+' to fill a honey pot.':
+     s.rocks.includes(active(next))?'Push the rock '+dir+'.':
      roll?'Move '+dir+' and let gravity do the work.':
      next.ate!==s.ate?'Go '+dir+' for the '+(l.raw[active(next)]==='o'?'ring treat!':'hay!'):
      finished(l,next)?'Go '+dir+' for the carrot!':

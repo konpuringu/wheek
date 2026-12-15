@@ -1,7 +1,10 @@
 function playGame(){
  if(mode!=='title')return;
- unlock();soundFX('ui');entered=time();setCover('game');resize();board.focus({preventScroll:true});
- if(level===levels.length-1&&!save.metPepper)startFilm(0);
+ unlock();soundFX('ui');
+ const ending=nextEnding();
+ if(ending){startFilm(ending,'resume');return}
+ entered=time();setCover('game');resize();board.focus({preventScroll:true});
+ intro();
 }
 $('actors').innerHTML=castArt();
 document.querySelector('#biscuit .bob').insertAdjacentHTML('beforeend',helmet);

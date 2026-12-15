@@ -10,7 +10,7 @@ async function play(){
  const errors=[];
  try{
   const page=await browser.newPage({hasTouch:true,viewport:{width:390,height:844}});
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(16000);
   page.on('pageerror',e=>{console.error(e);errors.push(e)});
   const url='http://offline.test/Burrows.html';
   await page.route('**/*',r=>{
@@ -62,13 +62,17 @@ async function play(){
   await tap('restart');
   await tap('pause');await tap('help');await tap('return');
   await tap('shorts');assert(await page.isDisabled('#story1'));await tap('return');await tap('resume');
-  await tap('map');assert.equal(await page.locator('[data-stage]:disabled').count(),4);await tap('close');
+  await tap('map');assert.equal(await page.locator('[data-stage]:disabled').count(),17);await tap('close');
   await page.setViewportSize({width:1220,height:790});
   for(const [n,data] of levels.entries()){
    if(n)await tap('next');
+   const intro=[4,6,9,12].indexOf(n);
+   if(intro!==-1){
+    await wait(i=>mode==='movie'&&film.which===i,intro);
+    await page.waitForFunction(()=>mode==='game',null,{timeout:37000});
+   }
+   await wait(n=>songNow===Math.floor(n/6)&&record?.src.loop,n);
    if(n===4){
-    await wait(()=>mode==='movie'&&film.which===0);
-    await page.waitForFunction(()=>mode==='game',null,{timeout:16000});
     await tile(43);assert(await page.evaluate(()=>s.turn===1&&$('moves').textContent==='0'));
     await tap('undo');assert(await page.evaluate(()=>s.turn===0));
    }
@@ -91,24 +95,31 @@ async function play(){
    await tap('hint');await wait(()=>hintPath.length>0);
    assert.equal(await page.evaluate(()=>hintPath[0]),path[0]);
    for(const d of path)await step(d);
-   if(n===4){
-    await wait(()=>mode==='movie'&&film.which===1);
-    await page.waitForFunction(()=>mode==='complete',null,{timeout:18000});
+   if(n===17){
+    await wait(()=>mode==='movie'&&film.which===4&&songNow===3&&record&&!record.src.loop);
+    await page.waitForFunction(()=>!$('endCard').hidden,null,{timeout:42000});
+    await wait(()=>mode==='complete');
    }else await wait(()=>mode==='complete');
    assert.equal(await page.locator('.prizes .lit').count(),n===0?1:3);
    const best=await page.evaluate(()=>save.best[level]);
    assert.equal(best,path.filter(d=>d!==4).length+(n===0?6:0));
    console.log(engine.name(),data[0],best,'moves');
   }
-  await tap('next');assert.equal(await page.textContent('#starTally'),'13 / 15');
+  await tap('next');assert.equal(await page.textContent('#starTally'),'52 / 54');
   await page.click('[data-stage="0"]');
   await page.emulateMedia({reducedMotion:'reduce'});
   for(const d of Array.from(solve(levels[0]),Number))await step(d);
+  await wait(()=>mode==='movie'&&film.which===5&&songNow===4&&record&&!record.src.loop);
+  await page.waitForFunction(()=>!$('endCard').hidden,null,{timeout:46000});
+  assert.equal(await page.locator('#nearProps use[visibility="visible"]').count(),108);
   await wait(()=>mode==='complete');
-  assert(await page.evaluate(()=>allStars()&&totalStars()===15));
-  await tap('allStages');assert.equal(await page.textContent('#starTally'),'15 / 15');
+  assert(await page.evaluate(()=>allStars()&&totalStars()===54));
+  await tap('allStages');assert.equal(await page.textContent('#starTally'),'54 / 54');
   await page.click('[data-stage="4"]');await tap('pause');await tap('shorts');
-  await tap('story1');await tap('skip');await wait(()=>mode==='shorts');
+  for(let i=0;i<6;i++){
+   await tap('story'+i);await tap('skip');await wait(()=>mode==='shorts');
+   assert(await page.evaluate(()=>!film&&$('endCard').hidden&&!$('nearProps').childElementCount));
+  }
   await page.reload();
   assert(await page.evaluate(()=>allStars()&&save.stage===4&&!localStorage.getItem('wheek-v1')));
   assert.deepEqual(errors,[]);

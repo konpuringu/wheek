@@ -5,12 +5,13 @@ const { createHash } = require('node:crypto');
 const { levels, solve, read, src, root } = require('./game.cjs');
 const shared = file => read('../src/'+file);
 const encode = file => fs.readFileSync(path.join(root,file)).toString('base64');
+const tracks = ['grotto','honeybell','starfall','duet','parade'].map(n=>n+'.mp3');
 const modules = [
- src('engine.js'),src('levels.js'),shared('art.js'),src('grotto.js'),shared('display.js'),
+ src('engine.js'),src('levels.js'),shared('art.js'),src('grotto.js'),src('devices.js'),shared('display.js'),
  src('audio.js'),shared('mixer.js'),src('movement.js'),src('hints.js'),shared('actors.js'),src('render.js'),
- src('landscape.js'),shared('cast.js'),src('props.js'),shared('scoring.js'),shared('medals.js'),
+ src('landscape.js'),src('worlds.js'),shared('cast.js'),src('props.js'),shared('scoring.js'),shared('medals.js'),
  shared('panels.js').replaceAll('Wheek.html','Burrows.html'),src('ui.js'),src('stages.js'),
- shared('title.js'),src('story.js'),src('film.js'),shared('main.js')
+ shared('title.js'),src('story.js'),src('film.js'),src('finale.js'),shared('main.js')
 ];
 const fonts = '../assets/fonts/';
 const title = 'Wheek! — The Burrows';
@@ -33,14 +34,14 @@ function build(offline){
  const result=template
   .replace('@@INSTALLATION',()=>offline?'<link rel="icon" href="data:,">':shared('installation.html').replaceAll('content="Wheek!"','content="Burrows"'))
   .replace('@@WEBSTART',()=>offline?'':'<script>\n'+shared('installation.js')+'</script>')
-  .replace('@@SONG0',()=>offline?'data:audio/mpeg;base64,'+encode('grotto.mp3'):'grotto.mp3');
+  .replace(/@@SONG([0-4])/g,(_,i)=>offline?'data:audio/mpeg;base64,'+encode(tracks[i]):tracks[i]);
  if(result.includes('@@'))throw Error('Unresolved template placeholder');
  return result;
 }
 const outputs={'index.html':build(false),'Burrows.html':build(true)};
 const files={};
 const digest=content=>createHash('sha256').update(content);
-for(const name of [...Object.keys(outputs),'grotto.mp3','manifest.webmanifest','icons/apple-touch-icon.png',
+for(const name of [...Object.keys(outputs),...tracks,'manifest.webmanifest','icons/apple-touch-icon.png',
  'icons/wheek-32.png','icons/wheek-192.png','icons/wheek-512.png']){
  files[name]='sha256-'+digest(outputs[name]??fs.readFileSync(path.join(root,name))).digest('base64');
 }

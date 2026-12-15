@@ -400,15 +400,16 @@ body:not([data-story]) #scene{filter:saturate(.91)}
 #rule{color:#204838}
 #playRow{top:68%}
 #tip{color:#fff9e3;-webkit-text-stroke-color:#332240;text-shadow:0 2px #332240}
-#worlds .row{grid-template-columns:repeat(5,1fr)}
+
 #window{overflow:auto;scrollbar-width:thin}
 #veil{background:#20153899}
-#content[data-panel="help"] .keyline div{font-size:calc(17 * var(--u))}
-#content[data-panel="help"] .keyline{margin-bottom:calc(7 * var(--u))}
 #content[data-panel="help"] .keyline canvas,#content[data-panel="help"] .merit{min-width:calc(42 * var(--u));width:calc(42 * var(--u))}
 #actors .flop{animation-duration:6s}
 .spore{animation:spores 6s ease-in-out infinite}
 @keyframes spores{0%,100%{opacity:.42;transform:translateY(6px)}50%{opacity:1;transform:translate(6px,-7px)}}
+@media(min-aspect-ratio:9/10) and (max-aspect-ratio:11/10){
+ #title{font-size:calc(32 * var(--u))}
+}
 @media(max-aspect-ratio:9/10){
  #story{--brand:min(72dvh,97vw);--feet:60dvh;--cast:min(89dvh,119vw)}
  #wordmark{bottom:74.5dvh}
@@ -425,6 +426,23 @@ body:not([data-story]) #scene{filter:saturate(.91)}
 @media(max-height:480px) and (orientation:landscape){
  #rule{margin-top:4dvh}
 }
+body[data-world="2"] #rule{color:#14275a}
+.visitor{animation:buzz 4.8s ease-in-out infinite}
+.wings{animation:flutter .145s ease-in-out infinite}
+.bobbing{animation:bob 3.3s ease-in-out infinite}
+.drizzle{animation:stream 4.2s linear infinite}
+@keyframes buzz{0%,100%{transform:translate(0,3px) rotate(-4deg)}45%{transform:translate(16px,-21px) rotate(7deg)}75%{transform:translate(29px,-8px) rotate(3deg)}}
+@keyframes flutter{50%{transform:scaleY(.66)}}
+@keyframes bob{50%{transform:translateY(9px) rotate(-4deg)}}
+@keyframes stream{to{stroke-dashoffset:-381}}
+#content[data-panel=shorts] .filmBtn{height:calc(55 * var(--u));margin-top:calc(9 * var(--u))}
+#content[data-panel=shorts] .hero{width:calc(92 * var(--u))}
+#content[data-panel=shorts] .sceneName{display:flex;gap:calc(8 * var(--u));align-items:center}
+#content[data-panel=help] .keyline div{font-size:calc(16.5 * var(--u))}
+#content[data-panel=help] .keyline{margin-bottom:calc(5 * var(--u))}
+#theater[data-ending="4"] #endCard .signoff{font-size:min(5.7dvh,6vw);width:94%;left:3%}
+#worlds .region:nth-of-type(3){color:#974312}
+#worlds .region:nth-of-type(5){color:#53539c}
 
 </style>
 </head>
@@ -490,12 +508,12 @@ const W=9,H=6,N=W*H,DX=[0,1,0,-1],DY=[-1,0,1,0];
 const dirs=['up','right','down','left'];
 function parseLevel([title,tip,...rows]){
  const raw=rows.join('');
- if(rows.length!==H||rows.some(row=>row.length!==W)||/[^.#:OhoCpqT]/.test(raw))throw Error('Bad map '+title);
+ if(rows.length!==H||rows.some(row=>row.length!==W)||/[^.#:OhoCpqTAGS]/.test(raw))throw Error('Bad map '+title);
  const find=c=>Array.from(raw,(_,i)=>i).filter(i=>raw[i]===c);
  const [p]=find('p'),[q=-1]=find('q'),[goal]=find('C'),rocks=find('O');
- const soil=find(':'),snacks=[...find('h'),...find('o')],tunnels=find('T');
+ const soil=find(':'),snacks=[...find('h'),...find('o')],tunnels=find('T'),pots=find('A'),gates=find('G'),stars=find('S');
  if(find('p').length!==1||find('q').length>1||find('C').length!==1||
-    !snacks.length||snacks.length>30||soil.length>30||![0,2].includes(tunnels.length))throw Error(title);
+    !snacks.length||snacks.length>30||soil.length>30||pots.length>8||!!pots.length!==!!gates.length||![0,2].includes(tunnels.length))throw Error(title);
  const walls=Array.from(raw,c=>c==='#');
  const masks=ids=>{
   const bits=Array(N).fill(0);
@@ -506,28 +524,41 @@ function parseLevel([title,tip,...rows]){
   const x=i%W+dx,y=Math.floor(i/W)+DY[d],to=x+y*W;
   return x<0||x>=W||y<0||y>=H||walls[to]?-1:to;
  }));
- const start={p,q,turn:0,rocks,dug:0,ate:0};
- const l={title,tip,raw,step,walls,goal,tunnels,snacks,dirt:masks(soil),food:masks(snacks),total:(1<<snacks.length)-1,start};
+ const start={p,q,turn:0,rocks,dug:0,ate:0,filled:0,up:false};
+ const l={title,tip,raw,step,walls,goal,tunnels,snacks,pots,gates,stars,cup:masks(pots),need:(1<<pots.length)-1,dirt:masks(soil),food:masks(snacks),total:(1<<snacks.length)-1,start};
  if(settle(l,start)!==start)throw Error('Unstable opening in '+title);
  return l;
 }
 function active(s){return s.turn?s.q:s.p}
 function buddy(s){return s.turn?s.p:s.q}
 function finished(l,s){return active(s)===l.goal&&s.ate===l.total}
+function closed(l,s,i){return l.raw[i]==='G'&&s.filled!==l.need}
 function clearForRock(l,s,i){
- return i>=0&&i!==s.p&&i!==s.q&&i!==l.goal&&l.raw[i]!=='T'&&
+ return i>=0&&i!==s.p&&i!==s.q&&i!==l.goal&&l.raw[i]!=='T'&&l.raw[i]!=='S'&&!closed(l,s,i)&&!(l.cup[i]&s.filled)&&
   !(l.dirt[i]&~s.dug)&&!(l.food[i]&~s.ate)&&!s.rocks.includes(i);
 }
+// A full pot is a footbridge. Keep the original rock index for the
+// animation, even after the rock has disappeared under the honey.
+function land(l,s,which,to,events){
+ s.rocks[which]=to;
+ if(l.cup[to]){
+  s.filled|=l.cup[to];s.rocks[which]=-1;
+  if(events)events.push({kind:'sink',which,from:to,to:-1,roll:0,open:s.filled===l.need});
+ }
+}
 function settle(l,state,events){
- // Every fall/roll increases y. Settle the lowest movable rock first,
- // breaking ties left-to-right. A rock can only roll off another rock.
+ // Resolve the rock furthest along gravity first, left to right on ties.
+ // Each fall or roll makes progress in one direction until the next turn.
  let s=state;
+ const gravity=s.up?0:2;
  for(;;){
   let which=-1,from=-1,to,roll;
   for(let k=0;k<s.rocks.length;k++){
-   const i=s.rocks[k],down=l.step[i][2];
-   if(down<0||from>=0&&(Math.floor(i/W)<Math.floor(from/W)||
-     Math.floor(i/W)===Math.floor(from/W)&&i>from))continue;
+   const i=s.rocks[k];
+   if(i<0)continue;
+   const down=l.step[i][gravity];
+   const rows=Math.floor(i/W)-Math.floor(from/W);
+   if(down<0||from>=0&&(rows===0?i>from:s.up?rows>0:rows<0))continue;
    let target=-1,side=0;
    if(clearForRock(l,s,down))target=down;
    else if(s.rocks.includes(down)){
@@ -542,64 +573,83 @@ function settle(l,state,events){
   }
   if(which<0)return s;
   if(s===state)s={...s,rocks:s.rocks.slice()};
-  s.rocks[which]=to;
   if(events){
    const last=events.at(-1);
    if(!roll&&last?.kind==='fall'&&last.which===which)last.to=to;
    else events.push({kind:roll?'roll':'fall',which,from,to,roll});
   }
+  land(l,s,which,to,events);
  }
 }
 function transition(l,s,d,walkOnly=false,events=null){
  if(d===4)return s.q<0?null:{...s,turn:1-s.turn};
  const from=active(s),entry=l.step[from][d];
- if(entry<0||entry===buddy(s))return null;
- let to=entry,rocks=s.rocks;
- const which=rocks.indexOf(entry);
+ if(entry<0||entry===buddy(s)||closed(l,s,entry))return null;
+ let to=entry,dest;
+ const which=s.rocks.indexOf(entry);
  if(which>=0){
   if(walkOnly||!DX[d])return null;
-  const dest=l.step[entry][d];
+  dest=l.step[entry][d];
   if(!clearForRock(l,s,dest))return null;
-  rocks=rocks.slice();rocks[which]=dest;
   if(events)events.push({kind:'push',which,from:entry,to:dest,roll:DX[d]});
  }
  if(l.raw[entry]==='T'){
   to=l.tunnels[1-l.tunnels.indexOf(entry)];
   if(to===buddy(s)||to===from)return null;
  }
- return settle(l,{...s,[s.turn?'q':'p']:to,rocks,dug:s.dug|l.dirt[to],ate:s.ate|l.food[to]},events);
+ const next={...s,[s.turn?'q':'p']:to,dug:s.dug|l.dirt[to],ate:s.ate|l.food[to]};
+ if(which>=0){
+  next.rocks=s.rocks.slice();
+  land(l,next,which,dest,events);
+ }
+ if(l.raw[to]==='S')next.up=!s.up;
+ return settle(l,next,events);
 }
 function keyOf(s,turn=s.turn){
  // Pig identity matters, rock identity does not. Keep the turn for the
  // hint cache, even though either pig can take the next counted move.
- return [s.p,s.q,turn,s.dug,s.ate,...s.rocks.slice().sort((a,b)=>a-b)].join('/');
+ return [s.p,s.q,turn,s.dug,s.ate,s.filled,+s.up,...s.rocks.slice().sort((a,b)=>a-b)].join('/');
 }
 function* search(l,start,target=-1){
  const walk=target>=0,team=!walk&&start.q>=0;
- const queue=[start],parents=[-1],moves=[-1],seen=new Set([keyOf(start,0)]);
- for(let i=0;i<queue.length;i++){
-  if(i&&i%400===0)yield i;
-  const s=queue[i];queue[i]=null;
-  const tag=team&&buddy(s)===l.goal&&s.ate===l.total;
-  if(walk?active(s)===target:finished(l,s)||tag){
+ const queue=[start],parents=[-1],moves=[-1],swaps=[0],seen=new Map([[keyOf(start,0),0]]);
+ // One breadth layer per counted step. On ties, prefer fewer handoffs.
+ // The cheaper arrival always suffices for either pig's next step: if it
+ // ends on the other pig, the extra switch can at worst tie the cost.
+ for(let begin=0;begin<queue.length;){
+  const end=queue.length;
+  let best=-1,cost=Infinity,tag=false;
+  for(let i=begin;i<end;i++){
+   if(i&&i%400===0)yield i;
+   const s=queue[i];queue[i]=null;
+   const pass=team&&buddy(s)===l.goal&&s.ate===l.total;
+   if(walk?active(s)===target:finished(l,s)||pass){
+    if(swaps[i]+pass<cost){best=i;cost=swaps[i]+pass;tag=pass}
+    if(!cost)break;
+   }
+   if(best>=0||finished(l,s))continue;
+   for(let swap=0;swap<=(team?1:0);swap++){
+    const who=swap?transition(l,s,4):s;
+    for(let d=0;d<4;d++){
+     const next=transition(l,who,d,walk);
+     if(!next)continue;
+     const key=keyOf(next,0),count=swaps[i]+swap;
+     let id=seen.get(key);
+     if(id===undefined){id=queue.length;seen.set(key,id)}
+     else if(id<end||swaps[id]<=count)continue;
+     queue[id]=next;parents[id]=i;moves[id]=d+4*swap;swaps[id]=count;
+    }
+   }
+  }
+  if(best>=0){
    const path=tag?[4]:[];
-   for(let k=i;k;k=parents[k]){
+   for(let k=best;k;k=parents[k]){
     path.push(moves[k]%4);
     if(moves[k]>=4)path.push(4);
    }
    return path.reverse();
   }
-  if(finished(l,s))continue;
-  for(let swap=0;swap<=(team?1:0);swap++){
-   const who=swap?transition(l,s,4):s;
-   for(let d=0;d<4;d++){
-    const next=transition(l,who,d,walk);
-    if(!next)continue;
-    const key=keyOf(next,0);
-    if(seen.has(key))continue;
-    seen.add(key);queue.push(next);parents.push(i);moves.push(d+4*swap);
-   }
-  }
+  begin=end;
  }
  return null;
 }
@@ -610,8 +660,10 @@ function pathTo(l,s,target){
 }
 
 // # bedrock, : soft soil, O boulder, T paired passage, p Biscuit, q Pepper.
+// A honey pot, G striped gate, S gravity star.
 // h hay, o ring, C carrot. The tips describe one new thing at a time.
 const levels=[
+ // Glowcap Grotto
  ['First Dig','Dig through soft dirt. Push the round rock sideways!',
   '#..##..:#',
   '.h:.#.:o.',
@@ -646,7 +698,102 @@ const levels=[
   '#.##:####',
   '.h##.O..#',
   '###.:O:q.',
-  '#o...##.#']
+  '#o...##.#'],
+ ['Crumb Trail','A tunnel trip can change which side of a rock you’re on.',
+  '###..####',
+  '#..Oh##h.',
+  'p..:C##:#',
+  '#.O.T#..:',
+  '###.#.:O.',
+  '#.To...#.'],
+
+ // Honeybell Hollow
+ ['Honey Drop','Push a rock into the honey pot to open the striped gate.',
+  '#.:##..:#',
+  '.h..##:o.',
+  '.:#.##.#.',
+  '.p.O.A#..',
+  '..###.G.C',
+  '#..##.###'],
+ ['Sticky Stack','A rolling rock can land in a pot, too!',
+  '####...h#',
+  '##hC#..##',
+  '#.OG.:.##',
+  ':oO#...:#',
+  '#.###..:.',
+  'A.p######'],
+ ['Two for Tea','Fill both honey pots. A pot holds just one rock.',
+  '#...#.###',
+  '.##..h#O#',
+  'o.G.#.A:p',
+  '##C:..#:.',
+  '###.#....',
+  '##A..hO..'],
+ ['Hive Five','Who’s on the right side to push? Tap a pig to switch.',
+  '####..###',
+  'o##.O.p##',
+  'Gh.:##..#',
+  '#.##.....',
+  '#..A..q##',
+  'C.#.#:O##'],
+ ['Bee Line','A full pot is safe to walk on. Watch the stacks!',
+  'C.o.#####',
+  '#..O..###',
+  '...p..T.#',
+  '#G#O.#.:#',
+  ':.O:h.A##',
+  'h#T..####'],
+ ['The Queen’s Table','Two pots, two pigs. The royal carrot awaits!',
+  '#:O.#.#T#',
+  '#A#p#.O..',
+  ':...#q#.#',
+  'h#..GTh.:',
+  '####.#.#A',
+  '####C#o##'],
+
+ // Starfall Springs
+ ['Sky High','Step on a star to flip gravity. Watch the arrows!',
+  '#..#.#..#',
+  '.h.#.##o.',
+  '.:..O:...',
+  '..###.#.#',
+  '.p.S#.#C.',
+  '#..##h.:#'],
+ ['Upside Down','Rocks roll off stacks on the ceiling, too.',
+  '#.C###p#.',
+  '..h##..h.',
+  '..:.OS.O#',
+  '.:O.#..:.',
+  '.#o##....',
+  '#####..##'],
+ ['Honey Moon','Try filling a pot from below. Mind the return trip!',
+  ':#.###h##',
+  'A...p...#',
+  '###oS.:O.',
+  '####.#C:#',
+  '###hG#...',
+  '####.#.O#'],
+ ['Star Partners','Take turns! Either pig can flip gravity for the rocks.',
+  '##.#.O:#C',
+  '##h##o.S:',
+  '#.GA.#.#.',
+  '.O#q..p.#',
+  '.#####...',
+  '.......#.'],
+ ['Orbit Express','Two pots to fill. Which rock goes up first?',
+  '#.A..C#..',
+  '..O.OS#:o',
+  '#.#hh.#:#',
+  '#p#..A.G#',
+  '###:.#.##',
+  '####..O##'],
+ ['The Last Crunch','One last carrot. Two very determined noses.',
+  '...#C###q',
+  '...hGA#..',
+  '#O.A#.oO.',
+  '###p#T#:#',
+  '##S:#h#.#',
+  '##.##..T#']
 ];
 
 // A tiny integer-coordinate sprite workshop. All game art is drawn at native pixel resolution.
@@ -1012,7 +1159,7 @@ function cluster(x,y,k=1,v=false){
  crystal(x+3*k,y,round(18*k),round(2*k),v);
  crystal(x+8*k,y+1,round(9*k),round(5*k),v);
 }
-function bedrock(l,i,x,y){
+function bedrock(l,i,x,y,world){
  const left=i%W===0||!l.walls[i-1],right=i%W===W-1||!l.walls[i+1];
  const top=!l.walls[i-W],bottom=!l.walls[i+W];
  pen.save();pen.translate(x,y);
@@ -1041,7 +1188,8 @@ function bedrock(l,i,x,y){
   if(v===2)bloom(11,6,2,0);
  }
  if(v===1||v===4&&!top){
-  cluster(13+rand(10),29,.83,v===4);
+  if(world===1)stamp(honeyFlower,8+rand(8),10,19,20);
+  else cluster(13+rand(10),29,world===2?1:.83,v===4);
   for(let j=0;j<5;j++)cap(5+j*5,27+rand(4),moss,2+rand(2),7);
  }else if(v===3||v===0){
   for(let j=0;j<3;j++)cap(4+j*5,28+rand(4),moss,2+rand(2),7);
@@ -1110,7 +1258,7 @@ function makeIsland(l,theme,level){
   box(m-3,m-3,bw+6,bh+6,5,'#4b2a36');
   for(let i=0;i<N;i++){
    const [x,y]=xy(i);
-   rect(x,y,40,40,i%2?'#f3c48b':'#ffdfaa');
+   rect(x,y,40,40,theme===2?(i%2?'#c0cce9':'#e2e2f5'):theme===1?(i%2?'#ffcd80':'#ffe5a5'):(i%2?'#f3c48b':'#ffdfaa'));
    rect(x,y,40,1,'#fff5bb80');rect(x,y,1,40,'#fff9d340');
    rect(x,y+39,40,1,'#ae633830');rect(x+39,y,1,40,'#ab553424');
    for(let j=0;j<15;j++)rect(x+rand(38),y+rand(40),1+rand(3),1,choose(['#e99d543c','#fffae277','#b772442d']));
@@ -1120,7 +1268,7 @@ function makeIsland(l,theme,level){
     rect(a,b,w,2,'#cd77383d');rect(a,b,w-1,1,'#fff4c288');
    }
    if(i<W||l.walls[i-W])for(let j=0;j<5;j++)rect(x,y+j,40,1,'#73343b'+['41','29','20','14','09'][j]);
-   if(l.walls[i])bedrock(l,i,x,y);
+   if(l.walls[i])bedrock(l,i,x,y,theme);
    if(l.raw[i]==='T'){shadow(x,y);stamp(passage,x,y-1)}
   }
   for(let x=m-5;x<X;x+=9){
@@ -1137,11 +1285,157 @@ function makeIsland(l,theme,level){
    stamp(lamp,x-11,m-31);glow(x,m-16,24,'#ffd137');
    tuft(x-4,m-2,moss,4);tuft(x+6,m-3,moss,4);
   }
+  if(theme){
+   tintIsland(theme);
+   if(theme===1){
+    for(const [x,y,k] of [[m-26,Y-16,28],[m-5,Y,18],[X-3,m-25,25],[X-18,m-24,15],[m-18,m-14,16],[X-3,Y-11,21]]){
+     stamp(honeyFlower,x,y,k,k);
+    }
+    stamp(borderBee,m+36,m-31);stamp(borderBee,X-73,Y+1);
+   }else{
+    for(const [x,y,k] of [[m-9,m+3,1.54],[X+8,Y+7,1.63],[m-11,Y+9,1.32],[X+7,m+4,1.5],[m+112,Y+14,.9],[X-82,m-7,1.08]]){
+     cluster(x,y,k,true);cluster(x+7,y+2,k*.73);
+     glow(x,y-10,14,'#85faff');star(x-4,y-16,2,'#ffe9a5');
+    }
+   }
+   return;
+  }
   cluster(m-6,m+1,1.16);cluster(X+4,Y+7,1.18);cluster(m+52,Y+11,.88,true);
   stamp(shroom,m-23,Y-17);stamp(shroom,m-6,Y-5,13,14);
   stamp(shroom,X-2,m-22);stamp(shroom,X-11,m-10,13,14);
   for(const x of [m-10,X+4]){tuft(x,Y+9,moss,4);bloom(x-3,Y+6,0);bloom(x+5,Y+8,2,0)}
  });
+}
+
+// Honey and star mechanisms. Each tile is painted once at native size.
+const honeyPot=outlined(40,40,'#522336',()=>{
+ oval(5,10,30,27,'#80303b');oval(5,9,30,25,'#ce4c2e');
+ oval(6,9,27,22,'#fc8836');oval(7,11,23,18,'#ffc749');
+ for(const y of [20,26]){
+  rect(6,y,28,4,'#a13c29');rect(8,y,24,2,'#f26724');
+ }
+ oval(3,4,34,13,'#9c3825');oval(3,3,34,12,'#ffc44b');
+ oval(6,5,28,8,'#93352b');oval(8,7,24,6,'#de5718');
+ oval(10,9,20,4,'#ffbf0d');rect(13,9,7,1,'#fff576');
+ for(const [x,h] of [[7,5],[11,10],[16,3],[26,5],[29,9]]){
+  box(x,12,4,h,2,'#d85512');box(x,11,3,h,1,'#ffdf21');
+ }
+ line(8,12,13,13,'#fff992');rect(11,14,1,4,'#ffffaa');
+ oval(12,18,16,15,'#542831');oval(13,18,14,13,'#fff2b5');
+ poly('#bc5720',20,19,25,25,23,29,17,29,15,25);
+ oval(17,23,6,5,'#ffac08');dot(18,24,'#fff973',2);
+});
+const plugged=outlined(40,40,'#793847',()=>{
+ oval(3,11,34,22,'#b64d20');oval(3,9,34,21,'#ffac21');oval(5,10,30,17,'#fff385');
+ oval(6,10,28,16,'#6c5675');oval(7,10,25,13,'#9287ab');
+ line(12,16,18,21,'#124e41',4);line(18,21,26,12,'#124e41',4);
+ line(12,15,18,20,'#b7ff88',3);line(18,20,26,11,'#b7ff88',3);
+});
+const beeGate=outlined(40,40,'#462139',()=>{
+ box(2,2,36,36,4,'#562039');
+ for(const x of [4,12,22,31]){
+  rect(x,4,5,33,'#a54826');rect(x,5,3,31,'#fca224');rect(x,7,1,23,'#ffdd61');
+ }
+ for(let y of [2,29]){
+  box(1,y,38,8,2,'#462139');rect(3,y+1,34,6,'#f89412');
+  rect(3,y+1,34,2,'#ffe44d');
+  for(let x=5;x<34;x+=10)poly('#622732',x,y+7,x+3,y+1,x+8,y+1,x+5,y+7);
+  dot(2,y+2,'#ffed9a',2);
+ }
+ oval(8,8,24,23,'#602638');oval(10,9,20,20,'#ec6d18');oval(11,10,18,17,'#ffdb39');
+ oval(12,10,14,14,'#ffed83');
+ oval(16,12,8,8,'#6c3030');poly('#592239',19,15,21,15,24,24,16,24);
+});
+const starPad=outlined(40,40,'#40195d',()=>{
+ oval(2,4,36,34,'#6b237d');oval(2,2,36,33,'#c236a0');
+ oval(2,2,35,30,'#fa71bc');oval(4,3,32,27,'#ffc5ef');
+ oval(5,5,30,25,'#8631a5');oval(7,7,26,22,'#af34c1');
+ for(let j=0;j<3;j++)rect(11+j*8,33,3,2,'#ffafe8');
+ for(const [ink,k,dy] of [['#813053',14,1],['#fb9013',12.5,1],['#ffe634',12,0]]){
+  const pts=[];
+  for(let j=0;j<10;j++){
+   const r=k*(j%2?.52:1);
+   pts.push(round(20+Math.sin(j*Math.PI/5)*r),round(17-Math.cos(j*Math.PI/5)*r)+dy);
+  }
+  poly(ink,...pts);
+ }
+ line(17,13,20,8,'#ffffdb',2);rect(12,14,6,2,'#fff9aa');
+});
+const gravitySign=outlined(23,27,'#371841',()=>{
+ box(1,1,21,25,8,'#861c80');box(2,1,19,23,7,'#ff84dc');
+ box(3,2,17,21,7,'#5a256f');
+ poly('#ffb31f',8,5,15,5,15,13,19,13,12,21,4,13,8,13);
+ poly('#ffed6c',9,5,14,5,14,12,18,12,12,18,5,12,9,12);
+ rect(9,5,5,2,'#ffffee');
+});
+const honeyFlower=outlined(31,32,'#5f2430',()=>{
+ for(let k=0;k<9;k++){
+  const x=round(11+10*Math.cos(k*6.28/9)),y=round(11+10*Math.sin(k*6.28/9));
+  oval(x,y,9,10,'#eb731d');oval(x,y,8,8,'#ffcb25');rect(x+2,y+1,3,2,'#fff995');
+ }
+ oval(7,7,17,17,'#80342b');oval(8,7,15,14,'#9d472c');oval(9,8,12,11,'#bd612b');
+ for(const [x,y] of [[11,11],[16,10],[13,15],[18,14],[16,18]])dot(x,y,'#ffae42',2);
+});
+const borderBee=outlined(24,20,'#542237',()=>{
+ oval(5,0,7,11,'#9fe4f5');oval(10,1,8,10,'#dbfbff');dot(12,2,'#fff',3);
+ oval(2,7,20,12,'#602439');oval(3,7,18,10,'#ffb517');oval(4,7,15,7,'#ffec48');
+ rect(7,7,3,10,'#743041');rect(13,7,3,10,'#743041');
+ rect(18,10,2,3,'#301d36');rect(18,13,3,2,'#ff834a');
+});
+function mechanisms(t,f){
+ const events=motion?.events||[],elapsed=motion?t-motion.start:0;
+ const wave=reduce.matches?0:sin(t*.005);
+ for(const i of l.pots){
+  const [x,y]=xy(i);
+  const e=events.find(e=>e.kind==='sink'&&e.from===i);
+  const full=l.cup[i]&s.filled;
+  if(full&&(!e||reduce.matches||elapsed>=e.start+e.length*.83))stamp(plugged,x,y);
+  else{
+   shadow(x,y,15);stamp(honeyPot,x,y);
+   star(x+7,y+5,round(2+wave),'#fffdda');
+  }
+ }
+ for(const i of l.gates){
+  const [x,y]=xy(i);
+  const e=events.find(e=>e.open);
+  const open=closed(l,s,i)?0:e&&!reduce.matches?float01((elapsed-e.start-e.length*.44)/155):1;
+  if(open<1)stamp(beeGate,x,y,40,round((1-open)*40));
+  if(open>0)for(const j of [0,36]){
+   rect(x+j,y+1,4,38,'#793a34');rect(x+j+1,y+2,2,35,'#efa626');
+   for(let k=0;k<4;k++)rect(x+j,y+3+k*10,4,4,'#733135');
+   dot(x+j,y+2,'#b6ff62',4);
+  }
+ }
+ if(!l.stars.length)return;
+ const up=motion&&f<.68?motion.from.up:s.up;
+ for(const i of l.stars){
+  const [x,y]=xy(i);
+  glow(x+20,y+20,24+round(wave*3),'#f468ff');stamp(starPad,x,y);
+  star(x+30,y+6,round(2+wave),'#ffffff');
+ }
+ for(const x of [margin-10,margin+bw+10]){
+  pen.save();pen.translate(x,margin+bh/2+wave*2);
+  if(up)pen.rotate(pi);
+  stamp(gravitySign,-11,-13);pen.restore();
+ }
+}
+
+// Remap the hand-drawn strata once when the board is built. Snacks, soil,
+// boulders and pigs retain the same colours in every cave.
+function tintIsland(world){
+ const earth=['352439','533752','755271','896782','694767','543951','a37c90','c5adb1','bc95a5','dec0ac','ac8b9a','936c88','462f4e','977188','50334f','654160','543751','775272','8f6a88','5b405b','99728a'];
+ const honey=['401a34','532236','804040','a45543','73323c','632935','d37c4c','ffd989','ffbc5e','ffeca0','efa656','c37649','582431','bd7543','622737','774030','623324','935034','b56332','642735','ce8443'];
+ const blue=['211c4d','392e76','544e9c','726ac1','453986','393178','9897da','bbe0ff','a4a6ef','ddfaff','8e99ed','8388dc','2b215f','847acc','2c2368','514591','342871','514995','7874bd','383273','8a88d0'];
+ const fringe=world===1?['45243a','773634','bf542c','e77924','f9a61e','fdd139','ffe666','fffeb6']:
+  ['211942','2e2561','41479e','2d6cbd','259fda','5addf2','9cfff8','eefeff'];
+ const code=s=>parseInt(s.replace('#',''),16);
+ const table=new Map([...earth,...moss].map((c,i)=>[code(c),code([...(world===1?honey:blue),...fringe][i])]));
+ const pixels=pen.getImageData(0,0,CW,CH),a=pixels.data;
+ for(let i=0;i<a.length;i+=4){
+  const value=table.get((a[i]<<16)+(a[i+1]<<8)+a[i+2]);
+  if(value!==undefined){a[i]=value>>16;a[i+1]=value>>8&255;a[i+2]=value&255}
+ }
+ pen.putImageData(pixels,0,0);
 }
 
 const $=s=>document.getElementById(s),board=$('board');
@@ -1193,15 +1487,24 @@ function star(x,y,size=3,c='#fffde0'){
  if(size>=3)rect(x-1,y-1,3,3,c)
 }
 
-const tunes=['Root Vegetable Rag'],sources=['grotto.mp3'];
+const tunes=['Root Vegetable Rag','Bumblebee Waltz','Water Sky','Room for Two','Make a Wheek'];
+const sources=['grotto.mp3','honeybell.mp3','starfall.mp3','duet.mp3','parade.mp3'];
 let mixer=null,bgm,fxBus,noiseData,songNow=-1,record=null,started=false;
-function currentSong(){return 0}
+function currentSong(){return film?.which>=4?film.which-1:film?film.story.world:theme}
 
 // Short sounds are tied to the visible action, not to the total length of
 // the turn. Cancelling a fall with Undo therefore cancels its landing too.
 function burrowSound(kind,n=1){
  if(!mixer||save.muted||!save.fx)return;
  switch(kind){
+  case 'sink':
+   tone(460,92,.14,.17,0,'sine');tone(252,700,.082,.11,.12);shush(1000,.09,.14);
+   break;
+  case 'gate':
+   [72,76,79,84].forEach((v,i)=>chime(v,i*.062,.108));break;
+  case 'rise':case 'lower':
+   (kind==='rise'?[65,69,72,77]:[77,72,69,65]).forEach((v,i)=>chime(v,i*.045,.105));
+   shush(kind==='rise'?3600:1200,.075,.34);break;
   case 'dig':
    for(let i=0;i<3;i++){
     shush(760+i*520,.15-i*.024,.125,i*.049);
@@ -1212,6 +1515,7 @@ function burrowSound(kind,n=1){
    shush(320,.19,.26);
    for(let i=0;i<4;i++)tone(115+(i%2)*36,65,.096,.095,i*.036,'triangle');
    break;
+  case 'lift':tone(131,538,.054,.13*Math.sqrt(n));break;
   case 'fall':tone(448,131,.054,.13*Math.sqrt(n));break;
   case 'land':
    tone(147,48,.21,.21,0,'triangle');shush(295,.2,.2);
@@ -1326,8 +1630,8 @@ document.addEventListener('visibilitychange',()=>{
  else if(started)unlock()
 });
 
-const routes=["001122110011222","1110022333000111111222","33200011333333222","0001111111031111133300033332222","2200114301333022233341111"];
-const names=['Biscuit','Pepper'],worlds=['Glowcap Grotto'];
+const routes=["001122110011222","1110022333000111111222","33200011333333222","0001111111031111133300033332222","2200114301333022233341111","111102213021110101002232323330","00221111211010031222","300221300010121100113223330","313330222201123333000333112","223233330011011121234333330030212223","1111023131013113003332232010000133","2330022320111003422221300000110122001000322","113300012111110222233110","213230233302111331133332120000","21112033301102123033211033203331121223100112","00310334111001141211322433241334011430431043304","001011122232300011310332221001221100132233000","231000333012112224223311431433122224313100033210110"];
+const names=['Biscuit','Pepper'],worlds=['Glowcap Grotto','Honeybell Hollow','Starfall Springs'];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const saveKey='wheek-burrows-v1';
 const save={best:[],music:.65,fx:.72,muted:false,stage:0,moves:[]};
@@ -1335,6 +1639,11 @@ try{
  const stored=JSON.parse(localStorage.getItem(saveKey));
  if(stored&&Array.isArray(stored.best)&&Number.isInteger(stored.stage))Object.assign(save,stored);
 }catch{}
+// Continue a completed prototype at the first new puzzle. In-progress
+// positions in the original five keep their exact move history.
+if(!save.edition&&save.stage===4&&save.best[4]&&!save.moves?.length)save.stage=5;
+save.edition=1;
+let encore=false;
 let mode='game',past=[],motion=null,queue=[],held=[],repeatAt=0,auto=false;
 let bumped=0,entered=0,lastStep=0,winning=0,pose=[1,-1],munch=[0,0],particles=[],barks=[];
 let bites=[null,null],popcorn=[0,0],hintPath=[],hintID=0,rescue=-1,noticeTimer=0;
@@ -1346,8 +1655,11 @@ function persist(){
 function tip(message,duration=0){
  clearTimeout(noticeTimer);
  let text=l.tip;
- if(s.rocks.includes(active(s)-W))text='Step aside to let the rock drop.';
- if(s.ate===l.total)text=buddy(s)===l.goal?'Switch to '+names[1-s.turn]+' for the carrot!':'Carrot time! Follow that lovely crunch.';
+ if(!s.up&&active(s)>=W&&s.rocks.includes(active(s)-W))text='Step aside to let the rock drop.';
+ if(l.need&&s.filled===l.need)text='Gate open! You can walk across a full pot.';
+ if(l.stars.length&&s.up)text='Gravity is up! Step on a star to bring rocks back down.';
+ if(l.need&&s.filled!==l.need&&s.ate===l.total)text='Snacks packed! Fill the honey pots to open the gate.';
+ else if(s.ate===l.total)text=buddy(s)===l.goal?'Switch to '+names[1-s.turn]+' for the carrot!':'Carrot time! Follow that lovely crunch.';
  $('tip').textContent=message||text;
  if(duration)noticeTimer=setTimeout(()=>tip(),duration);
 }
@@ -1377,7 +1689,7 @@ function remember(d,next){
  s=next;
 }
 function loadStage(n,resume=null){
- level=n;l=parseLevel(levels[n]);s=l.start;
+ encore=false;level=n;theme=Math.floor(n/6);document.body.dataset.world=theme;l=parseLevel(levels[n]);s=l.start;
  mode='game';past=[];pose=[s.p%W>W/2?-1:1,-1];cache.clear();resetMotion();
  cacheRoute(s,Array.from(routes[n],Number));
  if(Array.isArray(resume))for(const d of resume){
@@ -1412,8 +1724,9 @@ function munchFX(k,pos,finish){
 function blocked(d){
  const cell=l.step[active(s)][d];
  if(cell>=0&&cell===buddy(s))tip('Tap your friend or press Space to switch pigs.',2200);
- else if(s.rocks.includes(cell)){
-  tip(!DX[d]?'Rocks only move sideways. Try digging underneath.':'A rock needs an empty space. Try another side or undo.',2400);
+ else if(closed(l,s,cell))tip('Fill every honey pot with a rock to open this gate.',2400);
+ else if(cell>=0&&s.rocks.includes(cell)){
+  tip(!DX[d]?'Push sideways, or dig away the support.':'A rock needs an empty space. Try another side or undo.',2400);
  }else if(l.raw[cell]==='T')tip('Someone’s sitting in the other tunnel!',2200);
  if(time()-bumped>420){
   soundFX('bump');
@@ -1435,20 +1748,23 @@ function move(d){
  let duration=travel;
  for(const e of events){
   e.start=e.kind==='push'?0:duration;
-  e.cells=Math.floor(e.to/W)-Math.floor(e.from/W);
-  e.length=e.kind==='push'?travel:reduce.matches?0:e.kind==='roll'?200:128*Math.sqrt(e.cells);
+  e.cells=Math.abs(Math.floor(e.to/W)-Math.floor(e.from/W));
+  e.length=e.kind==='push'?travel:reduce.matches?0:e.kind==='sink'?230:e.kind==='roll'?200:128*Math.sqrt(e.cells);
   duration=e.start+e.length;
  }
  if(!reduce.matches&&events.some(e=>e.kind!=='push'))duration+=92;
  const start=lastStep=time();
  motion={from,d,start,duration,travel,push,dig,via,warp,ate,swap,events};
  remember(d,next);
- if(dig)burrowSound('dig');
+ if(from.up!==s.up)burrowSound(s.up?'rise':'lower');
+ else if(dig)burrowSound('dig');
  else if(!push)soundFX(swap?'swap':warp?'warp':'step',past.length);
  if(ate)soundFX(l.raw[active(s)]==='h'?'hay':'ring');
  if(hintPath.length&&hintPath[0]===d){
   hintPath.shift();if(hintPath.length)showHint();else{clearHint();tip()}
  }else{clearHint();tip()}
+ if(!hintPath.length&&from.filled!==s.filled)
+  tip(s.filled===l.need?'Honey gate open!':'One down! A rock for the other pot, please.',1900);
  if(!swap&&active(s)===l.goal&&s.ate!==l.total)tip('So close! Eat all the hay and rings first.',2400);
  counters();persist();
  if(finished(l,s)){
@@ -1461,13 +1777,18 @@ function stepGame(t){
   const a=motion,elapsed=t-a.start;
   if(a.dig&&!a.dug&&elapsed>=a.travel*.25){a.dug=true;crumbs(a.via,a.d)}
   for(const [i,e] of a.events.entries()){
-   if(!e.started&&elapsed>=e.start){e.started=true;burrowSound(e.kind,e.cells)}
+   if(!e.started&&elapsed>=e.start){e.started=true;burrowSound(e.kind==='fall'&&e.to<e.from?'lift':e.kind,e.cells)}
    const continued=a.events[i+1]?.which===e.which;
    if(!e.done&&elapsed>=e.start+e.length){
     e.done=true;
     if(!continued){
-     if(e.kind!=='push')burrowSound('land');
-     scatter(e.to,'dust');
+     if(e.kind==='sink'){
+      scatter(e.from,'snack');
+      if(e.open){burrowSound('gate');for(const i of l.gates)scatter(i,'swap')}
+     }else{
+      if(e.kind!=='push')burrowSound('land');
+      scatter(e.to,'dust');
+     }
     }
    }
   }
@@ -1477,13 +1798,16 @@ function stepGame(t){
     if(a.ate||winning)munchFX(s.turn,active(s),!!winning);
     else if(a.swap){scatter(active(s),'swap');bark(active(s),names[s.turn]+'!',600)}
     else if(a.warp){scatter(active(s),'swap');bark(active(s),'Pop!',510)}
-    else if(a.dig&&s.rocks.includes(active(s)-W))bark(active(s)-W,'Nice hat!',640);
+    else if(a.from.up!==s.up){scatter(active(s),'swap');bark(active(s),s.up?'Wheee!':'Plop!',580)}
+    else if(!s.up&&a.dig&&active(s)>=W&&s.rocks.includes(active(s)-W))bark(active(s)-W,'Nice hat!',640);
     else if(a.dig&&rand(4)===0)bark(active(s),choose(['Dig dig!','Ptooey!','Sniff…']),510);
    }
   }
  }
  if(mode==='win'&&t>winning+1370){
-  if(level===levels.length-1)startFilm(1,'victory');else completion();
+  const ending=nextEnding();
+  if(ending)startFilm(ending,'victory');
+  else completion();
  }
  if(mode!=='game'||motion)return;
  if(queue.length){
@@ -1531,7 +1855,8 @@ function walk(target){
  if(path?.length){queue=path;auto=true}
  else{
   soundFX('bump');
-  if(l.walls[target])bark(target,'Too tough!',590);
+  if(closed(l,s,target))tip('Fill every honey pot with a rock to open this gate.',2400);
+  else if(l.walls[target])bark(target,'Too tough!',590);
   else tip(s.q>=0?'Try switching pigs, or ask for a hint.':'No clear path yet. Try digging or pushing a rock.',2050);
  }
 }
@@ -1561,7 +1886,9 @@ function showHint(){
   $('swap').classList.add('calling');tip('Switch to '+names[next.turn]+' with Space or the swap button.');return;
  }
  const roll=next.rocks!==s.rocks;
- tip(s.rocks.includes(active(next))?'Push the rock '+dir+'.':
+ tip(next.up!==s.up?'Step '+dir+' to turn gravity '+(next.up?'up.':'down.'):
+     next.filled!==s.filled?'Go '+dir+' to fill a honey pot.':
+     s.rocks.includes(active(next))?'Push the rock '+dir+'.':
      roll?'Move '+dir+' and let gravity do the work.':
      next.ate!==s.ate?'Go '+dir+' for the '+(l.raw[active(next)]==='o'?'ring treat!':'hay!'):
      finished(l,next)?'Go '+dir+' for the carrot!':
@@ -1732,12 +2059,16 @@ function crumbs(i,d){
 function drawStones(t){
  const events=motion?.events||[],elapsed=t-motion?.start;
  for(const [which,i] of s.rocks.entries()){
-  let [x,y]=xy(i),lean=0,lift=0;
+  let [x,y]=xy(i),lean=0,lift=0,scale=1,visible=i>=0;
   if(!reduce.matches)for(const [n,e] of events.entries()){
    if(e.which!==which)continue;
    const k=float01((elapsed-e.start)/e.length);
    const [u,v]=xy(e.from),[a,b]=xy(e.to);
    if(k<1){
+    visible=true;
+    if(e.kind==='sink'){
+     x=u;y=v+6*k;scale=1-k*k;lean=k*.8;break;
+    }
     // A rolling stone moves out of the column before dropping into the
     // diagonal cell. Vertical speed builds as it leaves its support.
     const f=e.kind==='roll'?1-(1-k)**2:k*k*(3-2*k);
@@ -1746,11 +2077,12 @@ function drawStones(t){
     break;
    }
    if(events[n+1]?.which!==which&&e.kind!=='push'){
-    lift=3.1*sin(pi*float01((elapsed-e.start-e.length)/92));
+    lift=(s.up?-3.1:3.1)*sin(pi*float01((elapsed-e.start-e.length)/92));
    }
   }
-  shadow(x,y,18);
-  pen.save();pen.translate(x+20,y+19-lift);pen.rotate(lean);
+  if(!visible)continue;
+  shadow(x,y,18*scale);
+  pen.save();pen.translate(x+20,y+19-lift);pen.rotate(lean);pen.scale(scale,scale);
   stamp(stone,-20,-20);
   pen.rotate((x-xy(l.start.rocks[which])[0])/18);
   stamp(flecks,-20,-20);pen.restore();
@@ -1758,7 +2090,7 @@ function drawStones(t){
 }
 function drawFloor(t,f){
  const a=motion,ready=s.ate===l.total;
- stamp(island,0,0);
+ stamp(island,0,0);mechanisms(t,f);
  for(let i=0;i<N;i++){
   const ch=l.raw[i],[x,y]=xy(i);
   if(l.dirt[i]&~s.dug)stamp(soilTiles[i%4],x,y);
@@ -1791,7 +2123,7 @@ function burrowPig(index,t,f){
  const reach=a.dig?hop:a.push?hop*.52:0;
  let duck=0;
  for(const e of a.events){
-  if(e.to===active(s)-W)duck=sin(pi*float01((t-a.start-e.start-e.length+22)/110));
+  if(e.to>=0&&e.to===active(s)-W)duck=sin(pi*float01((t-a.start-e.start-e.length+22)/110));
  }
  const u=x+20-DX[a.d]*40*(1-f),v=y+35-DY[a.d]*40*(1-f);
  pen.save();pen.translate(u,v);
@@ -1880,7 +2212,8 @@ const caveDefs=`<defs>
 
 function redrawScenery(){
  const story=document.body.dataset.story,cinema=!!story,w=round(innerWidth*900/innerHeight);
- const key=[story,w].join('/');
+ const world=film?.story.world??theme;
+ const key=[world,story,w].join('/');
  if(key===sceneryKey)return;
  sceneryKey=key;
  const unit=Math.min(w/1040,1.15),tall=w<820;
@@ -1938,6 +2271,7 @@ function redrawScenery(){
   ${blooms(w*.17,bank+141,unit)}${blooms(w*.84,bank+120,unit)}
   ${use('bud',w*.16,bank+227,.56*unit,22,'#43b871')}${use('bud',w*.84,bank+246,.43*unit,-10,'#43b871')}`:
   `<path d="M0 900V715Q${w*.14} 673 ${w*.31} 900ZM${w} 900V730Q${w*.84} 674 ${w*.71} 900Z" fill="#208175"/>`;
+ if(world){landscape.innerHTML=otherCave(world,w,unit,cinema,tall,use,blooms,sparkles,lawn);return}
  landscape.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 900" width="100%" height="100%" preserveAspectRatio="none">
  ${caveDefs}
  <rect width="${w}" height="900" fill="url(#deep)"/>
@@ -1953,6 +2287,156 @@ function redrawScenery(){
  </svg>`;
 }
 window.addEventListener('resize',redrawScenery);
+
+// Side illustrations use the same framing as the grotto. The tiny visitors
+// sit at the edge of the screen so a narrower board never covers the pigs.
+const visitors=`<defs>
+ <linearGradient id="nectarSky" x2="0" y2="1">
+  <stop stop-color="#943347"/><stop offset=".42" stop-color="#ff9961"/>
+  <stop offset=".65" stop-color="#ffdf7b"/><stop offset="1" stop-color="#bf5b53"/>
+ </linearGradient>
+ <linearGradient id="syrup" x2="0" y2="1"><stop stop-color="#ec701c"/><stop offset="1" stop-color="#ffda36"/></linearGradient>
+ <linearGradient id="glade" x2="0" y2="1"><stop stop-color="#bedd57"/><stop offset=".7" stop-color="#43ac73"/><stop offset="1" stop-color="#207875"/></linearGradient>
+ <linearGradient id="night" x2="0" y2="1"><stop stop-color="#17174c"/><stop offset=".42" stop-color="#564396"/><stop offset=".74" stop-color="#d08be9"/><stop offset="1" stop-color="#ffb0b0"/></linearGradient>
+ <linearGradient id="spring" x2="0" y2="1"><stop stop-color="#57e7f2"/><stop offset=".28" stop-color="#308ecd"/><stop offset=".67" stop-color="#4550aa"/><stop offset="1" stop-color="#312967"/></linearGradient>
+ <linearGradient id="falls" x2="0" y2="1"><stop stop-color="#4852bd"/><stop offset=".6" stop-color="#6cbdf8"/><stop offset="1" stop-color="#bcfff9"/></linearGradient>
+ <linearGradient id="opal" x2="0" y2="1"><stop stop-color="#8fffe4"/><stop offset="1" stop-color="#4373cd"/></linearGradient>
+ <g id="sunflower">
+  ${Array.from({length:11},(_,i)=>`<ellipse cy="-51" rx="21" ry="38" transform="rotate(${i*360/11})" fill="${i%2?'#ffe74c':'#ffbf17'}" stroke="#bb5321" stroke-width="4"/>`).join('')}
+  <circle r="49" fill="#633040" stroke="#ffad16" stroke-width="9"/>
+  <circle cy="-4" r="38" fill="#a44a2c"/>
+  ${Array.from({length:8},(_,i)=>`<ellipse cy="-25" rx="5" ry="8" transform="rotate(${i*45})" fill="#df7629"/>`).join('')}
+  <circle r="10" fill="#cd6428"/>
+ </g>
+ <g id="bee" stroke="#582336" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <g class="wings">
+   <ellipse cx="-19" cy="-37" rx="18" ry="30" transform="rotate(-32 -19 -37)" fill="#98e7ff"/>
+   <ellipse cx="6" cy="-36" rx="19" ry="31" transform="rotate(22 6 -36)" fill="#ddfffe"/>
+   <path d="M3 -48L8 -54" stroke="white" stroke-width="7"/>
+  </g>
+  <path d="M-43 -3L-67 4L-39 16" fill="#532340"/>
+  <ellipse rx="51" ry="39" fill="#ffb120"/>
+  <ellipse cx="4" cy="-6" rx="44" ry="30" stroke="none" fill="#ffe04a"/>
+  <path d="M-29 -31Q-47 2 -24 34L-10 37Q-29 2 -11 -38M-5 -37Q-23 0 -1 39L14 37Q-4 3 10 -38" fill="#652d39" stroke="none"/>
+  <path d="M23 -36L29 -49M37 -27L49 -39" fill="none"/>
+  <circle cx="30" cy="-50" r="3"/><circle cx="50" cy="-40" r="3"/>
+  <ellipse cx="20" cy="-6" rx="4" ry="7" fill="#532338" stroke="none"/>
+  <ellipse cx="43" cy="-4" rx="3.5" ry="6" fill="#532338" stroke="none"/>
+  <path d="M26 3Q31 11 37 4" stroke-width="4" fill="none"/>
+  <ellipse cx="16" cy="6" rx="7" ry="5" fill="#ff8878" stroke="none"/>
+ </g>
+ <g id="cell" stroke-linejoin="round">
+  <path d="M0 -50L43 -25V25L0 50L-43 25V-25Z" stroke="#ffab31" stroke-width="11"/>
+  <path d="M-40 20V-22L0 -44L36 -23" stroke="#ffdf52" stroke-width="7" fill="none"/>
+  <path d="M-34 -18L-5 -35" stroke="#fff494" stroke-width="5" stroke-linecap="round"/>
+ </g>
+ <g id="wax"><path d="M-15 1V-17H395Q391 28 342 30C304 28 321 131 290 130C250 129 292 55 251 57C222 57 259 102 228 107C187 110 232 195 186 196C152 192 187 94 141 109C111 121 127 178 99 186C66 197 81 257 50 259C13 253 51 182 -15 189Z" fill="url(#syrup)" stroke="#bd4a21" stroke-width="7"/>
+  <path d="M47 226V241M183 163V176M288 91V108" stroke="#fffaab" stroke-width="10" stroke-linecap="round"/></g>
+ <g id="lotus" stroke="#552b74" stroke-linejoin="round" stroke-width="4">
+  <path d="M0 -8Q-47 -21 -85 1Q-74 30 0 29Q71 29 84 -4Q49 -22 0 -8" fill="#2aa7a5"/>
+  <path d="M-65 -2Q-11 22 59 -1" fill="none" stroke="#68efce" stroke-width="7"/>
+  <path d="M0 1Q-49 -11 0 -85Q52 -19 0 1" fill="#ffceef"/>
+  <path d="M0 3Q-55 0 -61 -58Q-22 -55 0 -14Q23 -56 64 -57Q49 2 0 3" fill="#ff89d5"/>
+  <path d="M0 8Q-47 11 -75 -24Q-22 -28 0 -1Q32 -28 75 -22Q39 15 0 8" fill="#d657ba"/>
+  <path d="M-26 -6Q0 -28 24 -6Z" fill="#ffce39" stroke="#ffed7f"/>
+ </g>
+ <g id="newt" stroke="#502859" stroke-width="6" stroke-linecap="round">
+  <path d="M-42 19C-25 -4 -102 20 -86 -47Q-60 -11 -55 -37Q-42 -26 -43 -53Q-18 -25 -42 19M42 19C25 -4 102 20 86 -47Q60 -11 55 -37Q42 -26 43 -53Q18 -25 42 19" fill="#ff5499" stroke-linejoin="round"/>
+  <path d="M-60 33Q-75 -31 0 -36Q72 -34 60 32" fill="#ffa8c5"/>
+  <ellipse cx="-1" cy="7" rx="54" ry="33" fill="#ffd9dc" stroke="none"/>
+  <path d="M-28 1V6M25 1V6" stroke-width="10"/>
+  <path d="M-11 9Q0 21 11 9" stroke-width="5" fill="none"/>
+  <path d="M-44 12L-35 13M35 12L44 11" stroke="#ff8298" stroke-width="9"/>
+  <path d="M-63 32H63" stroke="#a7fff8" stroke-width="7"/>
+  <path d="M-50 32Q-54 22 -40 23Q-27 23 -30 34M30 34Q26 21 40 23Q55 23 50 32" stroke-width="4" fill="#ffafcc"/>
+ </g>
+ <g id="starDrop">
+  <circle r="66" fill="url(#halo)" opacity=".57"/>
+  <path d="M0 -33L9 -13L31 -9L15 8L19 29L0 19L-19 29L-15 8L-31 -9L-9 -13Z" fill="#ffe667" stroke="#f49537" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M-17 -6L-6 -8L-2 -19" stroke="#fffed1" stroke-width="5" stroke-linecap="round" fill="none"/>
+ </g>
+</defs>`;
+
+function otherCave(world,w,unit,cinema,tall,use,blooms,sparkles,lawn){
+ const honey=world===1;
+ const horizon=cinema&&tall?442:502,ratio=unit*(cinema?1:.86);
+ const corner=(right,at,art)=>`<g transform="translate(${right?w:0} ${at}) scale(${right?-ratio:ratio} ${ratio})">${art}</g>`;
+ function honeySide(right){
+  const flight=right?147:96;
+  const cells=Array.from({length:11},(_,i)=>{
+   const row=Math.floor(i/4),col=i%4;
+   return use('cell',col*93+(row%2?16:62)-row*47,40+row*81-col*24,1,0,['#dd5d20','#fe811d','#e68123'][i%3]);
+  }).join('');
+  return corner(right,0,`
+    <path d="M-4 -8H540Q460 45 383 47Q363 132 244 117Q185 246 143 209Q91 366 -9 403Z" fill="#892f3e"/>
+    <path d="M-5 -5H524Q399 89 345 58Q268 153 186 132Q102 266 -20 324Z" fill="#b44730"/>
+    ${cells}${use('wax',-19,-11,right?.95:1.06)}
+    ${use('vine',20,137,.93,-5)}${use('vine',317,-61,.8,8)}
+    ${use('mound',76,-12,.78,180,'#247568')}${use('mound',215,-41,.67,180,'#4ca044')}
+    ${use('mound',28,-51,1,180,'#6baa45')}${blooms(108,54,1.1)}
+    <g transform="translate(${flight} ${right?291:328})"><g class="visitor">
+     <path d="M-169 17C-105 85 -75 -29 -123 -3Q-150 29 -65 4" stroke="#fff5be" stroke-width="5" stroke-dasharray="9 10" fill="none" opacity=".83"/>
+     ${use('bee',0,0,right?.95:1.16,right?14:-8)}
+    </g></g>`)+corner(right,horizon,`
+    ${use('mound',192,32,.63,0,'#659748')}${use('mound',0,56,1.16,0,'#37774f')}
+    ${use('bud',72,32,1.42,21,'#94c63e')}${use('bud',207,31,1.03,-31,'#84bf43')}
+    ${blooms(177,20,1.04)}${blooms(49,16,.87)}`);
+ }
+ function forest(right){
+  return corner(right,900,`
+   ${use('mound',63,6,1.8,0,'#1c635d')}${use('mound',216,40,1.23,0,'#2c875d')}
+   <path d="M79 -2Q64 -132 130 -200M202 0Q195 -74 176 -80" fill="none" stroke="#50942c" stroke-width="18"/>
+   ${use('bud',65,-118,1.1,-36,'#7aca33')}${use('bud',118,-62,1.28,15,'#91df43')}
+   ${use('sunflower',99,-171,right?1.1:1.32,-12)}${use('sunflower',193,-69,.74,20)}
+   ${use('mound',65,20,.81,0,'#439f4a')}${blooms(70,-39,1.3)}${blooms(252,-5,1.22)}
+   ${use('bud',14,-65,1.21,22,'#72cd48')}`);
+ }
+ function nightSide(right){
+  const x=right?129:95;
+  return corner(right,0,`
+   <path d="M-13 -10H491Q424 42 388 125Q274 119 240 191Q144 163 128 321L-14 428Z" fill="#3e3c86"/>
+   <g transform="scale(1 ${horizon/(ratio*538)})"><path d="M-17 17H116L145 538H-22Z" fill="url(#falls)"/>
+   <path d="M23 131L28 518M62 201L72 522M93 88L123 525" stroke="#c8fff8" stroke-width="7" stroke-linecap="round" opacity=".55" stroke-dasharray="130 61 120 70" class="drizzle"/></g>
+   <path d="M-4 -10H498L390 68L326 54L253 118L147 99L99 187L32 202L-4 286Z" fill="#212253"/>
+   <path d="M-10 -7H433L328 35L257 81L168 52L61 118L-13 126Z" fill="#433677"/>
+   ${[0,1,2,3,4].map(j=>use('spire',j*65+21,90-j*20,1.12-j*.108,180+(j%2?6:-12))).join('')}
+   <path d="M${x} 46V302M${x+112} 16V192" stroke="#e8adfb" stroke-width="4" stroke-dasharray="5 6"/>
+   ${use('starDrop',x,302,1,-14)}${use('starDrop',x+112,195,.7,8)}
+  `)+corner(right,horizon,`
+    ${use('mound',151,26,1.05,0,'#28428c')}${use('mound',23,56,.98,0,'#3a63ad')}
+    ${use('spire',140,15,.74,12)}${use('spire',75,22,1.14,-14)}
+    <ellipse cx="125" cy="25" rx="184" ry="15" fill="#65ddec"/>
+    <ellipse cx="125" cy="25" rx="170" ry="9" fill="#455eb7"/>
+    ${use('lotus',167,23,.74,-3)}${use('lotus',57,31,.43,4)}
+  `);
+ }
+ function lagoon(right){
+  return corner(right,900,`
+   <path d="M-30 -236Q154 -173 330 0H-30" fill="#354694"/>
+   <g transform="translate(${right?139:97} ${right?-233:-186})"><g class="bobbing">
+    <ellipse cx="0" cy="31" rx="104" ry="10" fill="none" stroke="#9dfbff" stroke-width="5"/>
+    ${use('newt',0,0,right?.92:1)}
+   </g></g>
+   ${use('bud',37,-58,1.18,-24,'#188ab1')}${use('bud',121,-48,1.13,19,'#2cbac0')}
+   ${use('lotus',68,-38,1.28,-6)}${use('lotus',196,-39,.72,6)}
+   ${use('spire',1,40,1.23,14)}${use('spire',140,38,.68,-8)}${use('spire',228,51,.78,15)}
+  `);
+ }
+ const distant=Array.from({length:15},(_,i)=>use(honey?'cell':'spire',w*i/14,530+cos(i*13)*56,(honey?1.5:1.08)+sin(i*4)*.37,honey?0:sin(i*2)*15,honey?'#db5636':'#615ec5')).join('');
+ const banks=cinema?lawn.replace('url(#grassy)',honey?'url(#grassy)':'url(#opal)').replace('#e8ff94',honey?'#fff38f':'#c2ffff'):'';
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 900" width="100%" height="100%" preserveAspectRatio="none">
+  ${caveDefs}${visitors}
+  <rect width="${w}" height="900" fill="url(#${honey?'nectarSky':'night'})"/>
+  <ellipse cx="${w/2}" cy="481" rx="${w*.49}" ry="435" fill="url(#${honey?'dawn':'glowcap'})" opacity="${honey?.81:.51}"/>
+  <g opacity=".33">${distant}</g>
+  <path d="M0 308Q${w*.14} 282 ${w*.27} 404Q${w*.42} 402 ${w*.53} 488Q${w*.67} 404 ${w*.72} 411Q${w*.89} 280 ${w} 308V620H0Z" fill="${honey?'#bf5732':'#3d3d8f'}" opacity=".74"/>
+  <path d="M0 387Q${w*.3} 392 ${w*.5} 516Q${w*.77} 372 ${w} 419V570H0Z" fill="${honey?'#934344':'#302d6c'}"/>
+  <rect y="${horizon}" width="${w}" height="500" fill="url(#${honey?'glade':'spring'})"/>
+  ${Array.from({length:31},(_,j)=>honey?use('bud',j*143%w,horizon+47+j*71%433,unit*(.27+j%3*.09),j%3*24-16,'#76b83a'):`<path d="M${j*269%w-20} ${horizon+12+j*37%391}h${unit*(22+j%6*18)}" stroke="#affcff" stroke-width="5" stroke-linecap="round" opacity=".48"/>`).join('')}
+  ${[false,true].map(honey?honeySide:nightSide).join('')}
+  ${banks}${[false,true].map(honey?forest:lagoon).join('')}${sparkles}
+ </svg>`;
+}
 
 // Vector portraits for the title and story interludes, with independently
 // posed eyes, mouth, ears, whiskers and paws. Feet touch y=215.
@@ -2177,24 +2661,51 @@ const winLines=[
  'One rock. Two ears. A very silly hat.',
  'The rock got a head start. The hay never stood a chance.',
  'Express delivery, straight to the cheeks.',
- 'Pepper did the digging. Biscuit took care of the paperwork. He ate it.'
+ 'Pepper did the digging. Biscuit took care of the paperwork. He ate it.',
+ 'The crumbs led straight to Biscuit. Again.',
+ 'A hole in one! A carrot in one bite!',
+ 'Biscuit would like to try rolling downhill, too.',
+ 'Two pots, no spoons. A very sticky situation.',
+ 'Pepper offered a high five. Biscuit offered a high four.',
+ 'A shortcut to lunch is a very long way round.',
+ 'The queen has granted you a royal second helping.',
+ 'That was the first time Biscuit ever looked up to a rock.',
+ 'Gravity went home for a little lie down.',
+ 'Even upside down, the carrot goes in the same end.',
+ 'One small step for Pepper. One giant chew for Biscuit.',
+ 'Biscuit has put a ring into orbit. Around a tooth.',
+ 'They split the last carrot right down the middle. More or less.'
 ];
+// Keep the two screenings independent. A refresh during either cartoon
+// should still let the player see it on Continue.
+function nextEnding(){return save.finalPending?4:save.bonusPending?5:0}
 function recordClear(steps){
+ const perfect=allStars();
  save.best[level]=Math.min(save.best[level]||Infinity,steps);
+ encore=!perfect&&allStars();
+ save.finalPending=level===levels.length-1;
+ save.bonusPending=encore;
  save.stage=Math.min(level+1,levels.length-1);save.moves=[];writeSave();
+}
+function intro(){
+ const which=[4,6,9,12].indexOf(level);
+ if(which<0||save.best[level]||past.length||which===0&&save.metPepper||save.shortsSeen&(1<<which))return;
+ startFilm(which);
 }
 function visitStage(n){
  dismiss();loadStage(n);
- if(n===levels.length-1&&!save.metPepper)startFilm(0);
+ intro();
 }
 function guide(){
  const rows=[
   [pigs[0].open[0],'Move with arrows or WASD, tap a tile, or swipe.'],
   [carrot,'Eat every hay bale and ring first. Either pig can take the carrot.'],
-  [soilTiles[1],'Walk into soil to dig. The purple stone walls stay put.'],
+  [soilTiles[1],'Walk into soil to dig. Stone walls stay put.'],
   [boulder,'Push sideways into empty space. Rocks drop after each step. Pigs and snacks are safe supports.'],
-  [rockPair,'A stacked rock rolls off if the side and diagonal below are empty. Left wins a tie.'],
+  [rockPair,'A rock rolls off a stack if the side and diagonal are free. Left wins a tie.'],
   [passage,'Enter either glowing tunnel to pop out of its twin.'],
+  [honeyPot,'Rocks sink in honey pots. Fill them all to open the striped gate. Pigs can cross any pot.'],
+  [starPad,'Each step onto a star flips gravity for all rocks. The arrows show which way they fall.'],
   [pigs[1].open[0],'Space or tap your friend to switch for free. The heart marks your pig.']
  ];
  modal('help','How to play',rows.map(()=>'<div class="keyline"><canvas></canvas><div></div></div>').join('')+
@@ -2205,8 +2716,8 @@ function guide(){
 }
 const rockPair=paint(40,40,()=>{stamp(boulder,10,0,20,20);stamp(boulder,10,20,20,20)});
 function credits(){
- modal('credits','The Burrows','<p>Starring Biscuit and Pepper</p><div class="tag">Glowcap Grotto</div>'+
-  '<p>Five puzzle prototype</p><div class="tag">Original soundtrack</div><p>'+tunes[0]+'</p>'+
+ modal('credits','The Burrows','<p>Starring Biscuit and Pepper</p>'+
+  '<p>18 burrows · 54 stars</p><div class="tag">Original soundtrack</div><p>'+tunes.join('<br>')+'</p>'+
   '<div class="smallnote">Instruments from GeneralUser GS by S. Christian Collins. Type set in Lilita One and Fredoka.</div>'+button('return','Back','gold'));
  $('return').onclick=pauseMenu;
 }
@@ -2220,15 +2731,19 @@ function closeMenu(){
 function stageMenu(){
  const count=levels.filter((_,n)=>rating(n)>0).length,total=totalStars();
  let html=`<div id="mapTally"><span aria-label="${count} of ${levels.length} stages complete"><canvas id="mapCarrot"></canvas>${count} / ${levels.length}</span><i></i><span aria-label="${total} of ${starMax} stars">${meritStar()}<span id="starTally">${total} / ${starMax}</span></span></div><div id="worlds">`;
- html+='<div class="region">'+worlds[0]+'</div><div class="row">';
- for(let j=0;j<levels.length;j++){
+ for(let k=0;k<worlds.length;k++){
+  const start=6*k;
+  const earned=levels.slice(start,start+6).reduce((a,_,j)=>a+rating(start+j),0);
+  html+=`<div class="region">${worlds[k]}<span>${meritStar()}${earned} / 18</span></div><div class="row">`;
+  for(let j=start;j<start+6;j++){
    const r=rating(j),open=!j||save.best[j-1]||j===level||r;
    const label=open?stageScore(j):'Stage '+(j+1)+' locked';
    html+=`<button data-stage="${j}" title="${label}" aria-label="${label}" class="control ${r?'done ':j===level?'gold ':''}${j===level?'current':''}" ${open?'':'disabled'}>${open?'<span class="stageNo">'+(j+1)+'</span>'+starRow(r):icon('lock')}</button>`;
   }
- html+='</div>';
+  html+='</div>'
+ }
  const returning=mode==='complete'||mode==='mapWin';
- const goalNote=total===starMax?'<small id="goalNote">Every star! Extra hay for everyone.</small>':'';
+ const goalNote=total===starMax?'<small id="goalNote">All 54 stars! Replay Make a Wheek in Cutscenes.</small>':save.best[17]?'<small id="goalNote">Collect 54 stars for a bonus cartoon!</small>':'';
  modal(returning?'mapWin':'map','Choose a stage',html+'</div><div id="desc">'+stageGuide(level)+'</div>'+goalNote);
  put($('mapCarrot'),carrot);
  for(let b of content.querySelectorAll('[data-stage]')){
@@ -2239,14 +2754,14 @@ function stageMenu(){
  }
 }
 function completion(announce=true){
- const last=level===levels.length-1,twins=s.q>=0||last;
+ const last=level===levels.length-1,twins=s.q>=0||last||encore;
  const moves=+($('moves').textContent),r=rating(level,moves);
- const remark=last&&allStars()?'All '+starMax+' stars! Both pigs are over the moon.':winLines[level];
- modal('complete',last?'Burrows clear!':'Stage clear!',
-  starRow(r,true)+'<div class="tag">'+(last?'Glowcap Grotto':l.title)+'</div><p>'+remark+'</p>'+
+ const remark=encore?'All '+starMax+' stars! Both pigs are over the moon.':winLines[level];
+ modal('complete',encore?'Perfect picnic!':last?'Burrows clear!':level%6===5?'World clear!':'Stage clear!',
+  starRow(r,true)+'<div class="tag">'+(level%6===5?worlds[theme]:l.title)+'</div><p>'+remark+'</p>'+
   '<div class="stats"><span>Moves &nbsp;'+moves+'</span><span>Best &nbsp;'+save.best[level]+'</span></div>'+
   goalsLine(level)+
-  button('next',last?'Choose a stage':'Next stage '+icon('next'),'gold')+'<div class="controls">'+button('replay','Replay')+button(last?'roll':'allStages',last?'Credits':'Stages')+'</div>',false);
+  button('next',last?'Choose a stage':(level%6===5?worlds[theme+1]:'Next stage')+' '+icon('next'),'gold')+'<div class="controls">'+button('replay','Replay')+button(last?'roll':'allStages',last?'Credits':'Stages')+'</div>',false);
  portrait(twins);
  if(announce)awardChimes(r);
  $('next').onclick=()=>{if(last)stageMenu();else visitStage(level+1)};
@@ -2314,8 +2829,11 @@ function showTitle(){
 
 function playGame(){
  if(mode!=='title')return;
- unlock();soundFX('ui');entered=time();setCover('game');resize();board.focus({preventScroll:true});
- if(level===levels.length-1&&!save.metPepper)startFilm(0);
+ unlock();soundFX('ui');
+ const ending=nextEnding();
+ if(ending){startFilm(ending,'resume');return}
+ entered=time();setCover('game');resize();board.focus({preventScroll:true});
+ intro();
 }
 $('actors').innerHTML=castArt();
 document.querySelector('#biscuit .bob').insertAdjacentHTML('beforeend',helmet);
@@ -2327,7 +2845,7 @@ $('frontSound').onclick=e=>{if(e.detail)e.currentTarget.blur();toggleMute()};
 // the props, voices and subtitles, so skipping never leaves a timer behind.
 let film=null;
 const shorts=[
- {name:'The Echo',end:9040,beats:[
+ {name:'The Echo',world:0,end:9040,beats:[
   [0,1,'Listen! This cave has an echo.','surprise','talk'],
   [2180,1,'Hello!','squint','beam'],
   [3210,2,'…hello…','surprise',''],
@@ -2336,7 +2854,7 @@ const shorts=[
   [7010,0,'WHERE?!','beam','surprise'],
   [7750,null,'','surprise','stare']
  ]},
- {name:'Emergency Supplies',end:10920,beats:[
+ {name:'Emergency Supplies',world:1,end:10920,beats:[
   [0,1,'I packed an emergency carrot.','surprise','talk'],
   [2420,0,'We had an emergency.','talk','surprise'],
   [4700,1,'When?','squint','talk'],
@@ -2345,6 +2863,50 @@ const shorts=[
   [8800,null,'','beam','beam'],
   [9390,-1,'','squint','squint'],
   [9940,-1,'','beam','beam']
+ ]},
+ {name:'The Last Crumb',world:1,end:12300,beats:[
+  [0,1,'Biscuit. Hold very still.','surprise','talk'],
+  [2080,0,'Is it a bee?','talk',''],
+  [3750,1,'She’s taking a crumb off your chin!','surprise','talk'],
+  [6220,0,'HEY! I was saving that!','talk','squint'],
+  [8270,1,'For when?','stare','talk'],
+  [9670,0,'In about two seconds.','talk','stare'],
+  [11500,null,'','stare','beam']
+ ]},
+ {name:'Light Lunch',world:2,end:14600,beats:[
+  [0,1,'This star makes things fall UP.','surprise','talk'],
+  [2420,0,'Even my lunch?!','talk',''],
+  [4360,1,'Especially your lunch.','surprise','beam'],
+  [6450,-1,'','beam','surprise'],
+  [7800,0,'Got it!','beam','surprise'],
+  [9150,0,'Um… how do I get down?','talk','squint'],
+  [11200,1,'Second lunch?','surprise','talk'],
+  [12900,-1,'','beam','beam']
+ ]},
+ {name:'Room for Two',world:2,end:21660,beats:[
+  [0,1,'One last carrot.','surprise','talk'],
+  [2230,0,'You take it, Pepper.','talk','surprise'],
+  [4730,1,'You saved it for me?','squint','talk'],
+  [6990,0,'It was a unanimous decision.','beam',''],
+  [9650,2,'Grrrrrroooooowl…','surprise','surprise'],
+  [11180,0,'My tummy would like a recount.','talk','stare'],
+  [13800,1,'How about we split it?','surprise','talk'],
+  [15820,2,'Deal!','beam','beam'],
+  [16900,-1,'','squint','squint'],
+  [17700,-1,'','beam','beam']
+ ]},
+ {name:'Make a Wheek',world:2,end:22000,beats:[
+  [0,1,'All 54 stars! Make a wish.','surprise','beam'],
+  [2720,0,'I wish for one carrot.','squint','surprise'],
+  [4950,1,'Just one?','squint','talk'],
+  [6490,0,'Per star.','beam','stare'],
+  [7940,-1,'','beam','surprise'],
+  [11050,1,'Biscuit?','surprise','talk'],
+  [12560,0,'Yes?','talk','squint'],
+  [13900,1,'I made the same wish.','surprise','beam'],
+  [16020,-1,'','surprise','surprise'],
+  [18400,2,'WHEEEEEEK!','beam','beam'],
+  [19400,-1,'','beam','beam']
  ]}
 ];
 const bag=`<g id="bag" stroke="#723925" stroke-width="6" stroke-linejoin="round">
@@ -2359,9 +2921,10 @@ const echo=`<g id="echo" stroke="#fffad4" stroke-width="8" fill="none" stroke-li
  <path d="M-28 -19Q-48 3 -28 21M-44 -38Q-80 0 -44 37M28 -19Q48 3 28 21M44 -38Q80 0 44 37"/>
 </g>`;
 function showShorts(){
- const unlocked=[true,!!save.best[levels.length-1]];
+ const unlocked=[true,!!save.best[5]||save.metPepper&&save.best[4],!!save.best[8],!!save.best[11],!!save.best[17],allStars()];
+ const locks=['','Clear stage 6','Clear stage 9','Clear stage 12','Clear stage 18','Earn all 54 stars'];
  modal('shorts','Cutscenes',shorts.map((f,i)=>button('story'+i,'<span class="sceneName">'+
-  (unlocked[i]?f.name:icon('lock')+'Finish the grotto')+'</span>','filmBtn')).join('')+button('return','Back','gold'));
+  (unlocked[i]?f.name:icon('lock')+locks[i])+'</span>',i===5&&unlocked[i]?'filmBtn trophy':'filmBtn')).join('')+button('return','Back','gold'));
  portrait(true);
  shorts.forEach((_,i)=>{
   $('story'+i).disabled=!unlocked[i];
@@ -2375,18 +2938,31 @@ function startFilm(which,after='game'){
  film={which,after,story,last:time(),elapsed:0,next:0};
  $('theater').setAttribute('aria-label',story.name);
  $('dialogue').hidden=true;
- $('nearProps').innerHTML=which?'<use href="#palCarrot" id="spare"/>'+bag:echo;
- setCover('movie');runFilm(time());$('skip').focus({preventScroll:true});
+ setCover('movie');changeTrack();
+ if(which<2)$('nearProps').innerHTML=which?'<use href="#palCarrot" id="spare"/>'+bag:echo;
+ else dressStage(which);
+ runFilm(time());$('skip').focus({preventScroll:true});
 }
 function finishFilm(){
  if(!film)return;
  const {which,after}=film;film=null;
- if(!which&&after==='game'){save.metPepper=true;writeSave()}
+ if(after==='game'){
+  save.shortsSeen=(save.shortsSeen||0)|(1<<which);
+  writeSave();
+ }
  for(const id of ['biscuit','pepper']){
   $(id).removeAttribute('transform');$(id).removeAttribute('class');
  }
- $('nearProps').replaceChildren();$('dialogue').hidden=true;
- setCover('game');entered=time();resize();
+ $('nearProps').replaceChildren();$('farProps').replaceChildren();$('dialogue').hidden=true;
+ $('endCard').hidden=true;$('endCard').replaceChildren();delete $('theater').dataset.ending;
+ if(after==='victory'||after==='resume'){
+  if(which===4)save.finalPending=false;
+  if(which===5)save.bonusPending=false;
+  writeSave();
+  const following=nextEnding();
+  if(following){startFilm(following,after);return}
+ }
+ setCover('game');changeTrack();entered=time();resize();
  if(after==='shorts')showShorts();
  else if(after==='victory')completion();
  else board.focus({preventScroll:true});
@@ -2396,11 +2972,12 @@ function cue([start,who,words,a,b]){
  film.beat=start;film.who=who;
  if(who!==null)$('dialogue').hidden=who<0;
  if(words){
-  $('speaker').textContent=names[who]||'Echo';$('line').textContent=words;$('dialogue').dataset.cast=who;
+  $('speaker').textContent=names[who]||(film.which===0?'Echo':start===9650?'Tummy':'Both');$('line').textContent=words;$('dialogue').dataset.cast=who;
   $('dialogue').classList.remove('fresh');void $('dialogue').offsetWidth;$('dialogue').classList.add('fresh');
  }
  $('biscuit').setAttribute('class',a);$('pepper').setAttribute('class',b);
  if(!mixer||save.muted||!save.fx)return;
+ if(film.which>=2){cartoonSound(film.which,start,who,words);return}
  if(who===2){
   for(let j=0;j<3;j++){
    const pitch=start===3210?785:994;
@@ -2423,6 +3000,7 @@ function runFilm(t){
  while(film.next<story.beats.length&&story.beats[film.next][0]<=elapsed)cue(story.beats[film.next++]);
  const progress=(at,ms)=>reduce.matches?+(elapsed>=at):float01((elapsed-at)/ms);
  const hop=(at,ms)=>sin(pi*progress(at,ms));
+ if(which>=2){animateStory(which,elapsed,progress,hop);return}
  for(const [idx,id] of ['biscuit','pepper'].entries()){
   const talk=film.who===idx||film.beat===9940?hop(film.beat,380):0;
   const leap=which?0:idx?hop(7090,390)*31:hop(7010,710)*100;
@@ -2439,6 +3017,149 @@ function runFilm(t){
   $('echo').setAttribute('opacity',sin(pi*f));
   $('echo').setAttribute('transform',`translate(446 -72) scale(${reduce.matches?1:.55+f})`);
  }
+}
+
+// Coordinates here are in the 880 × 310 viewBox shared with the two pigs.
+// All props use the film clock, including the last carrot to hit the ground.
+const picnicRoot=`<g stroke="#542237" stroke-linejoin="round" stroke-linecap="round" stroke-width="6">
+ <g id="tipHalf">
+  <path d="M0 -30L12 -10L-5 5L9 28Q-56 22 -106 5Q-125 -2 -104 -10Q-57 -27 0 -30Z" fill="#ff8c16"/>
+  <path d="M-101 -2Q-50 12 -4 10L4 24Q-43 20 -101 -2" fill="#ef5117" stroke="none"/>
+  <path d="M-67 -15L-62 -4M-38 17L-33 6" stroke="#b94418"/>
+  <path d="M-43 -15L-18 -19" stroke="#ffdb60" stroke-width="8"/>
+ </g>
+ <g id="leafHalf">
+  <path d="M60 -12Q89 -57 108 -44Q113 -37 94 -18Q136 -32 136 -12Q136 1 99 7Q126 28 111 37Q92 43 63 13Z" fill="#89cc31"/>
+  <path d="M73 0L103 -8" stroke="#468d33"/>
+  <path d="M0 -30Q70 -46 74 -9Q81 36 9 28L-5 5L12 -10Z" fill="#ff9216"/>
+  <path d="M6 7Q55 17 69 -6Q68 27 12 25Z" fill="#ed521a" stroke="none"/>
+  <path d="M22 -21L39 -22" stroke="#ffda67" stroke-width="9"/>
+  <path d="M40 27L36 12M51 -29L48 -16" stroke="#cb4a17"/>
+ </g>
+</g>`;
+function dressStage(which){
+ const front=$('nearProps'),back=$('farProps');
+ if(which===2){
+  front.innerHTML=`<g id="crumb" stroke="#753225" stroke-width="4">
+    <path d="M-12 0L-5 -13L9 -8L13 6L0 11Z" fill="#ffbe4e"/>
+    <circle cy="-2" r="3" fill="#974420"/><circle cx="-14" cy="15" r="3" fill="#ffdb58"/>
+   </g><use id="thief" href="#bee"/>`;
+ }else if(which===3){
+  front.innerHTML='<use href="#palCarrot" id="lunch"/><use href="#palCarrot" id="seconds"/>';
+  back.innerHTML='<use href="#starDrop" id="flipStar"/>';
+ }else if(which===4){
+  $('theater').dataset.ending='3';front.innerHTML=picnicRoot+'<use id="share" href="#palHeart"/>';
+  back.innerHTML=Array.from({length:11},(_,i)=>`<use id="spark${i}" href="#glint"/>`).join('');
+ }else{
+  $('theater').dataset.ending='4';
+  back.innerHTML=Array.from({length:54},(_,i)=>`<use id="wish${i}" href="#starDrop"/>`).join('');
+  // One wish each. Lay the carrots out in three staggered rows per wish.
+  front.innerHTML=Array.from({length:108},(_,i)=>`<use href="#palCarrot" id="rain${i}" visibility="hidden"/>`).join('');
+  film.rain=Array.from(front.children);
+ }
+}
+function cartoonSound(which,t,who,words){
+ if(t===9650){
+  for(let j=0;j<6;j++){
+   tone(123-j*6,60+j*4,.13,.28,j*.13,'triangle');
+   shush(215,.16,.34,j*.13);
+  }
+ }else if(words){
+  if(who!==1)wheek(0,false);
+  if(who!==0)wheek(who===2?.12:0,true);
+ }
+ if(which===2&&[0,3750,6220].includes(t)){
+  tone(306,425,.023,.6,0,'triangle',.092);tone(310,414,.018,.59,.04,'triangle',.1);
+ }
+ if(which===3&&t===2420)burrowSound('rise');
+ if(which===3&&t===12900){burrowSound('lower');tone(141,65,.09,.32)}
+ if(t===15820){shush(1560,.19,.24);tone(303,130,.09,.16)}
+ if([7800,12900,16900].includes(t)){
+  for(let j=0;j<6;j++)shush(2100-j*120,.15,.12,j*.09);
+ }
+ if(t===17700)chime(88,.2,.13);
+ if(which===5&&[7940,16020].includes(t)){
+  for(let j=0;j<7;j++)chime([79,81,84,86,88,91,96][j],.084*j,.073);
+ }
+}
+function animateStory(which,t,f,hop){
+ const poseProp=(id,x,y,k=1,turn=0)=>$(id).setAttribute('transform',`translate(${x} ${y}) rotate(${turn}) scale(${k})`);
+ const bend=(i,dx=0,dy=0,angle=0,squash=0)=>{
+  const jump=(film.who===i||film.who===2&&film.beat!==9650)?hop(film.beat,380):0;
+  $(i?'pepper':'biscuit').setAttribute('transform',`translate(${dx} ${dy-16*jump}) rotate(${angle-3*jump} 160 210) translate(160 210) scale(${1-squash*.6} ${1+squash}) translate(-160 -210)`);
+ };
+ const still=reduce.matches;
+ const wave=still?0:sin(t*.005);
+ if(which===2){
+  const visit=f(0,3500),dip=f(3600,1800),away=f(5400,2500);
+  const x=846-408*visit-56*dip-509*away;
+  const y=-105+74*visit+214*dip-251*away+wave*5;
+  poseProp('thief',x,y,.57,13*wave+14*dip-54*away);
+  $('thief').setAttribute('transform',$('thief').getAttribute('transform')+' scale(-1 1)');
+  poseProp('crumb',away?x-20:363,away?y+12:197,1,-10+160*away);
+  bend(0,18*hop(6140,760),-82*hop(6140,760),7*away,-.04*hop(6750,170));
+  bend(1,0,-16*hop(11000,590),-8*hop(2250,3000));
+ }else if(which===3){
+  const up=f(2350,1320),jump=f(6330,1280),drop=f(11430,1630);
+  const ground=drop*drop;
+  const rise=1-(1-jump)**2-ground;
+  poseProp('flipStar',446,48,.8+.59*hop(2160,1280),80*up);
+  poseProp('lunch',426-31*jump,215-244*(1-(1-up)**2)+wave*6,1.14*(1-f(7510,550)),33+417*up);
+  poseProp('seconds',493-88*drop,193+12*drop,1.02*f(11000,370)*(1-f(12850,560)),52+36*drop);
+  const boing=hop(13060,400);
+  bend(0,31*rise,-179*rise-17*boing,7*rise+.5*wave,.09*hop(6370,370)-.14*hop(13000,240));
+  bend(1,-13*drop,0,5*rise);
+ }else if(which===4){
+  const offer=f(2400,1670),split=f(15580,960),eat=f(16760,890);
+  const chew=still?0:sin(.042*t)*hop(16500,1500);
+  for(let j=0;j<2;j++){
+   const dir=j?1:-1;
+   poseProp(j?'leafHalf':'tipHalf',436+39*offer*(1-split)+dir*102*eat,
+     224-44*split-35*hop(15580,960)+6*chew,(.83-.18*split)*(1-eat),-5*offer+dir*13*split);
+   const rumble=!j&&!still?6*hop(9570,1330)*sin(t*.062):0;
+   bend(j,rumble+12*split,chew*5-43*hop(17680+110*j,670),2*split-3*hop(2170,2150),.04*chew);
+  }
+  const love=f(17640,640);
+  poseProp('share',447,48-85*love+wave*5,1.18*love+.26*hop(17640,640));
+  for(let j=0;j<11;j++){
+   const a=pi*(1+j/10);
+   poseProp('spark'+j,444+360*cos(a),119+230*sin(a),f(17680+j*35,440)*(.79+.18*wave),12);
+  }
+  if(t>=18200)endCaption(false);
+ }else{
+  const shock=hop(7690,810)+hop(15780,830),cheer=hop(18270,710);
+  const peek=46*f(18550,720);
+  bend(0,0,-peek-67*shock-63*cheer,-4*shock,-.04*shock);
+  bend(1,0,-peek-35*shock-69*cheer,-5*shock,-.07*shock);
+  if(!film.lit||t<2500){
+   for(let j=0;j<54;j++){
+    const ring=Math.floor(j/18),a=pi*(1+(j%18)/17);
+    poseProp('wish'+j,441+(345+47*ring)*cos(a),169+(246+43*ring)*sin(a),
+      f(28*j,420)*.48,(j%5-2)*8);
+   }
+   film.lit=t>=2200;
+  }
+  for(let j=0;j<108;j++){
+   const el=film.rain[j],n=j%54,layer=Math.floor(j/54);
+   const at=(layer?15910:7810)+n*34;
+   if(t<at||el.landed)continue;
+   const k=f(at,690),u=n%18,r=Math.floor(n/18);
+   const x=32+((u*7)%18)*48+(r%2?15:0)+16*layer;
+   const end=293-13*r-41*layer-(n*13%19)+24*sin(x*.01)**2;
+   const y=-352+(end+352)*k*k-26*hop(at+690,243);
+   el.setAttribute('visibility','visible');
+   el.setAttribute('transform',`translate(${x} ${y}) rotate(${(j*53%130)-65+230*(1-k)}) scale(.82)`);
+   if(t>=at+933||still)el.landed=true;
+  }
+  if(t>=19400)endCaption(true);
+ }
+}
+function endCaption(gold){
+ if(!$('endCard').hidden)return;
+ const title=gold?'54 stars!':'The End';
+ $('endCard').innerHTML='<div class="salute">'+meritStar()+title+meritStar()+'</div>'+
+  '<div class="signoff">'+(gold?'108 carrots. Two very happy pigs.':'For my best digging buddy.')+'</div>';
+ $('endCard').hidden=false;
 }
 
 const codes=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','KeyW','KeyD','KeyS','KeyA'];

@@ -2,12 +2,16 @@
 // project on the same origin owns just the caches under its own scope.
 const scope = self.registration.scope;
 const prefix = 'wheek-burrows:' + scope + ':';
-const version = prefix + '8d32ceea5605a681a3c8';
+const version = prefix + '4a8dd2c31c8a295411ac';
 const files = {
-  "index.html": "sha256-ai73LmlP/0Zvp/273DF5HV9xgEj3kc82GXfc+zLh8Dg=",
-  "Burrows.html": "sha256-P4m9TGv9u50E2vezG5e/+ixWJTDyxpLBue8KYSqyl2o=",
+  "index.html": "sha256-L0t7PCjPahmMblWmD5Wj27tiCWNY/aebil9BXm/ESvY=",
+  "Burrows.html": "sha256-SHPYhJlP/0yz0vTS21Hmx3Vb0hfb6tZBJ7RJd38qJzQ=",
   "grotto.mp3": "sha256-+UqQ5pJhaz+Sz14rdG5UVOwOT7U8e17vSLLpZO7H0Ms=",
-  "manifest.webmanifest": "sha256-yzcme4OYqpvxYSi+ldrVz78QAJ3HZ075lZLnLhdaQP4=",
+  "honeybell.mp3": "sha256-ZZut+tAUeLrTrQgVB/2pnQ44Lxca+qEmQajNmERquaI=",
+  "starfall.mp3": "sha256-NxpETBdI+J6V63u9dbOVAd16UoeMBmnPdowshmJ9nR8=",
+  "duet.mp3": "sha256-LUaQfWCAmXP5Ant42RKYuFPbwi3LZmj954VUwnhXY9A=",
+  "parade.mp3": "sha256-zNUQQToQbkP+Qfr7dQP58uLm+jatYMBOTshznNe+kt0=",
+  "manifest.webmanifest": "sha256-H4q9AY594WoENNCwehhOaWM7pAfVd00ywFAxJHpRT0k=",
   "icons/apple-touch-icon.png": "sha256-Bri3L621BvHnoUEYrsaxQMVvOmDy26BOvKtyrCqgpyk=",
   "icons/wheek-32.png": "sha256-eDD+7onB+fpKBwGB7sMk9/sBU1PajC3ZoujpdAk9K0w=",
   "icons/wheek-192.png": "sha256-oJlNI/626q+W3hZ7CJxWaIUn+fAchCdGiHaUUL40Ttw=",

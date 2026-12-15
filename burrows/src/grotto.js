@@ -70,7 +70,7 @@ function cluster(x,y,k=1,v=false){
  crystal(x+3*k,y,round(18*k),round(2*k),v);
  crystal(x+8*k,y+1,round(9*k),round(5*k),v);
 }
-function bedrock(l,i,x,y){
+function bedrock(l,i,x,y,world){
  const left=i%W===0||!l.walls[i-1],right=i%W===W-1||!l.walls[i+1];
  const top=!l.walls[i-W],bottom=!l.walls[i+W];
  pen.save();pen.translate(x,y);
@@ -99,7 +99,8 @@ function bedrock(l,i,x,y){
   if(v===2)bloom(11,6,2,0);
  }
  if(v===1||v===4&&!top){
-  cluster(13+rand(10),29,.83,v===4);
+  if(world===1)stamp(honeyFlower,8+rand(8),10,19,20);
+  else cluster(13+rand(10),29,world===2?1:.83,v===4);
   for(let j=0;j<5;j++)cap(5+j*5,27+rand(4),moss,2+rand(2),7);
  }else if(v===3||v===0){
   for(let j=0;j<3;j++)cap(4+j*5,28+rand(4),moss,2+rand(2),7);
@@ -168,7 +169,7 @@ function makeIsland(l,theme,level){
   box(m-3,m-3,bw+6,bh+6,5,'#4b2a36');
   for(let i=0;i<N;i++){
    const [x,y]=xy(i);
-   rect(x,y,40,40,i%2?'#f3c48b':'#ffdfaa');
+   rect(x,y,40,40,theme===2?(i%2?'#c0cce9':'#e2e2f5'):theme===1?(i%2?'#ffcd80':'#ffe5a5'):(i%2?'#f3c48b':'#ffdfaa'));
    rect(x,y,40,1,'#fff5bb80');rect(x,y,1,40,'#fff9d340');
    rect(x,y+39,40,1,'#ae633830');rect(x+39,y,1,40,'#ab553424');
    for(let j=0;j<15;j++)rect(x+rand(38),y+rand(40),1+rand(3),1,choose(['#e99d543c','#fffae277','#b772442d']));
@@ -178,7 +179,7 @@ function makeIsland(l,theme,level){
     rect(a,b,w,2,'#cd77383d');rect(a,b,w-1,1,'#fff4c288');
    }
    if(i<W||l.walls[i-W])for(let j=0;j<5;j++)rect(x,y+j,40,1,'#73343b'+['41','29','20','14','09'][j]);
-   if(l.walls[i])bedrock(l,i,x,y);
+   if(l.walls[i])bedrock(l,i,x,y,theme);
    if(l.raw[i]==='T'){shadow(x,y);stamp(passage,x,y-1)}
   }
   for(let x=m-5;x<X;x+=9){
@@ -194,6 +195,21 @@ function makeIsland(l,theme,level){
    cluster(x+20*(x<X-22?1:-1),m-7,.95,true);
    stamp(lamp,x-11,m-31);glow(x,m-16,24,'#ffd137');
    tuft(x-4,m-2,moss,4);tuft(x+6,m-3,moss,4);
+  }
+  if(theme){
+   tintIsland(theme);
+   if(theme===1){
+    for(const [x,y,k] of [[m-26,Y-16,28],[m-5,Y,18],[X-3,m-25,25],[X-18,m-24,15],[m-18,m-14,16],[X-3,Y-11,21]]){
+     stamp(honeyFlower,x,y,k,k);
+    }
+    stamp(borderBee,m+36,m-31);stamp(borderBee,X-73,Y+1);
+   }else{
+    for(const [x,y,k] of [[m-9,m+3,1.54],[X+8,Y+7,1.63],[m-11,Y+9,1.32],[X+7,m+4,1.5],[m+112,Y+14,.9],[X-82,m-7,1.08]]){
+     cluster(x,y,k,true);cluster(x+7,y+2,k*.73);
+     glow(x,y-10,14,'#85faff');star(x-4,y-16,2,'#ffe9a5');
+    }
+   }
+   return;
   }
   cluster(m-6,m+1,1.16);cluster(X+4,Y+7,1.18);cluster(m+52,Y+11,.88,true);
   stamp(shroom,m-23,Y-17);stamp(shroom,m-6,Y-5,13,14);

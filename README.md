@@ -1,6 +1,6 @@
 # Wheek!
 
-**On the `burrows` branch** · [Download Wheek! — The Burrows](https://github.com/konpuringu/wheek/raw/refs/heads/burrows/burrows/Burrows.html) · [Explore the five-puzzle prototype](burrows/README.md)
+**On the `burrows` branch** · [Download Wheek! — The Burrows](https://github.com/konpuringu/wheek/raw/refs/heads/burrows/burrows/Burrows.html) · [Explore all 18 underground puzzles](burrows/README.md)
 
 Help Biscuit and Pepper push crates, build bridges, and snack their way through 18 puzzles. Eat all the hay and ring treats before taking the carrot.
 

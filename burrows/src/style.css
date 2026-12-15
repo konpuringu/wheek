@@ -8,15 +8,16 @@ body:not([data-story]) #scene{filter:saturate(.91)}
 #rule{color:#204838}
 #playRow{top:68%}
 #tip{color:#fff9e3;-webkit-text-stroke-color:#332240;text-shadow:0 2px #332240}
-#worlds .row{grid-template-columns:repeat(5,1fr)}
+
 #window{overflow:auto;scrollbar-width:thin}
 #veil{background:#20153899}
-#content[data-panel="help"] .keyline div{font-size:calc(17 * var(--u))}
-#content[data-panel="help"] .keyline{margin-bottom:calc(7 * var(--u))}
 #content[data-panel="help"] .keyline canvas,#content[data-panel="help"] .merit{min-width:calc(42 * var(--u));width:calc(42 * var(--u))}
 #actors .flop{animation-duration:6s}
 .spore{animation:spores 6s ease-in-out infinite}
 @keyframes spores{0%,100%{opacity:.42;transform:translateY(6px)}50%{opacity:1;transform:translate(6px,-7px)}}
+@media(min-aspect-ratio:9/10) and (max-aspect-ratio:11/10){
+ #title{font-size:calc(32 * var(--u))}
+}
 @media(max-aspect-ratio:9/10){
  #story{--brand:min(72dvh,97vw);--feet:60dvh;--cast:min(89dvh,119vw)}
  #wordmark{bottom:74.5dvh}
@@ -33,3 +34,20 @@ body:not([data-story]) #scene{filter:saturate(.91)}
 @media(max-height:480px) and (orientation:landscape){
  #rule{margin-top:4dvh}
 }
+body[data-world="2"] #rule{color:#14275a}
+.visitor{animation:buzz 4.8s ease-in-out infinite}
+.wings{animation:flutter .145s ease-in-out infinite}
+.bobbing{animation:bob 3.3s ease-in-out infinite}
+.drizzle{animation:stream 4.2s linear infinite}
+@keyframes buzz{0%,100%{transform:translate(0,3px) rotate(-4deg)}45%{transform:translate(16px,-21px) rotate(7deg)}75%{transform:translate(29px,-8px) rotate(3deg)}}
+@keyframes flutter{50%{transform:scaleY(.66)}}
+@keyframes bob{50%{transform:translateY(9px) rotate(-4deg)}}
+@keyframes stream{to{stroke-dashoffset:-381}}
+#content[data-panel=shorts] .filmBtn{height:calc(55 * var(--u));margin-top:calc(9 * var(--u))}
+#content[data-panel=shorts] .hero{width:calc(92 * var(--u))}
+#content[data-panel=shorts] .sceneName{display:flex;gap:calc(8 * var(--u));align-items:center}
+#content[data-panel=help] .keyline div{font-size:calc(16.5 * var(--u))}
+#content[data-panel=help] .keyline{margin-bottom:calc(5 * var(--u))}
+#theater[data-ending="4"] #endCard .signoff{font-size:min(5.7dvh,6vw);width:94%;left:3%}
+#worlds .region:nth-of-type(3){color:#974312}
+#worlds .region:nth-of-type(5){color:#53539c}

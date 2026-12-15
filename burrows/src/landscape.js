@@ -59,7 +59,8 @@ const caveDefs=`<defs>
 
 function redrawScenery(){
  const story=document.body.dataset.story,cinema=!!story,w=round(innerWidth*900/innerHeight);
- const key=[story,w].join('/');
+ const world=film?.story.world??theme;
+ const key=[world,story,w].join('/');
  if(key===sceneryKey)return;
  sceneryKey=key;
  const unit=Math.min(w/1040,1.15),tall=w<820;
@@ -117,6 +118,7 @@ function redrawScenery(){
   ${blooms(w*.17,bank+141,unit)}${blooms(w*.84,bank+120,unit)}
   ${use('bud',w*.16,bank+227,.56*unit,22,'#43b871')}${use('bud',w*.84,bank+246,.43*unit,-10,'#43b871')}`:
   `<path d="M0 900V715Q${w*.14} 673 ${w*.31} 900ZM${w} 900V730Q${w*.84} 674 ${w*.71} 900Z" fill="#208175"/>`;
+ if(world){landscape.innerHTML=otherCave(world,w,unit,cinema,tall,use,blooms,sparkles,lawn);return}
  landscape.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 900" width="100%" height="100%" preserveAspectRatio="none">
  ${caveDefs}
  <rect width="${w}" height="900" fill="url(#deep)"/>

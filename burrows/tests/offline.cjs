@@ -16,7 +16,7 @@ const types = {
 function serve(req, res) {
   const url = new URL(req.url, 'http://127.0.0.1');
   const file = url.pathname.slice('/wheek/burrows/'.length) || 'index.html';
-  if (!url.pathname.startsWith('/wheek/burrows/') || !/^(index\.html|Burrows\.html|manifest\.webmanifest|sw\.js|icons\/[\w-]+\.png|grotto\.mp3)$/.test(file)) {
+  if (!url.pathname.startsWith('/wheek/burrows/') || !/^(index\.html|Burrows\.html|manifest\.webmanifest|sw\.js|icons\/[\w-]+\.png|(?:grotto|honeybell|starfall|duet|parade)\.mp3)$/.test(file)) {
     res.writeHead(404).end();
     return;
   }
@@ -76,6 +76,11 @@ async function run() {
     assert.equal(files.display, 'standalone');
     assert.equal(files.start, site);
     assert(files.sizes.every(n => n > 1000));
+    for(const n of [6,12]){
+      await page.evaluate(n=>loadStage(n),n);
+      await page.waitForFunction(n=>songNow===n/6&&record?.src.buffer.duration>70,n,{timeout:14000});
+      assert(await page.evaluate(()=>record.src.loop));
+    }
     await page.goto(site + 'index.html?source=bookmark');
     await ready(page);
     assert.equal(await page.evaluate(()=>localStorage.getItem('wheek-v1')), picnicSave);
