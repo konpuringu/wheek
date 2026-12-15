@@ -5,9 +5,12 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { levels, solve, read, src, root } = require('./game.cjs');
 
+// Keep the whitespace of the original release when joining shared modules.
 const modules = [
-  'engine', 'levels', 'art', 'display', 'audio', 'movement', 'render',
-  'landscape', 'cast', 'ratings', 'ui', 'story', 'finale', 'film', 'main'
+  ['engine'], ['levels'], ['art', 'island'], ['display'], ['audio', 'mixer'],
+  ['movement'], ['actors', 'render'], ['landscape'], ['cast'],
+  ['scoring', 'ratings', 'medals', 'stages'], ['ui', 'panels', 'guide'],
+  ['title', 'story'], ['finale'], ['film'], ['main']
 ];
 const styles = ['style', 'story', 'film', 'prizes'];
 const encode = file => fs.readFileSync(path.join(root, file)).toString('base64');
@@ -16,7 +19,7 @@ const assets = {
   STYLE: styles.map(name => src(name + '.css')).join(''),
   SPLASH: src('splash.html'),
   MODAL: src('modal.html'),
-  GAME: modules.map(name => src(name + '.js')).join('\n'),
+  GAME: modules.map(group => group.map(name => src(name + '.js')).join('')).join('\n'),
   LILITA: encode('assets/fonts/lilita.ttf'),
   FREDOKA: encode('assets/fonts/fredoka.ttf'),
   ROUTES: JSON.stringify(levels.map(solve))
