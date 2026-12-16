@@ -5,7 +5,7 @@ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const src=file=>read('orchard/src/'+file);
 const rules=vm.runInNewContext([
  read('src/grid.js'),src('engine.js'),src('levels.js'),
- '({levels,parseLevel,transition,glide,active,buddy,keyOf,finished,search,pathTo})'
+ '({levels,parseLevel,transition,direction,glide,active,buddy,keyOf,finished,search,pathTo})'
 ].join('\n'));
 function solve(data){
  const l=rules.parseLevel(data),iter=rules.search(l,l.start);

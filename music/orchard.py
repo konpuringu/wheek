@@ -76,7 +76,7 @@ for j,h in enumerate(chords):
         note(6,t+2.5,fifth,.38,54)
 write()
 
-# A skating bow at the end of the orchard.
+# One More Lap accompanies the snowpig between Pippin Pond and Lantern Village.
 final='G D Em C Am D7 G G'.split()
 song(11,116,3,'F#',players,final)
 for j,h in enumerate(final):

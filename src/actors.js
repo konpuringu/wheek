@@ -79,8 +79,8 @@ function drawPig(index,t,f){
    if(DX[a.d]){sx-=hop*.16;sy+=hop*.09}else{sy-=hop*.15;sx+=hop*.09}
    mood='closed';
   }else{
-   const offset=tile*(a.trail?.length||1)*(1-f);
-   xx-=DX[a.d]*offset;yy-=DY[a.d]*offset;
+   if(a.skating){xx=a.skating.x;yy=a.skating.y}
+   else{xx-=DX[a.d]*tile*(1-f);yy-=DY[a.d]*tile*(1-f)}
    if(a.slide)hop=reduce.matches?0:sin(f*pi*2)*.48;
    sx=1+(a.push?-.065:.028)*hop;sy=1+(a.push?.03:-.035)*hop;
   }

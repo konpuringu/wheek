@@ -71,15 +71,20 @@ const powder=paint(40,40,()=>{
   }
  }
 });
-function ice(x,y,i){
- const shade=['#75d8ed','#79ddf2','#76daef','#80def0'][i%4];
- rect(x,y,40,40,'#489ecd');rect(x+1,y,39,39,'#b2f5fa');rect(x+1,y+2,38,36,shade);
- rect(x+1,y+36,38,3,'#61c2e4');rect(x+1,y+2,2,36,'#90ecfa');
+const iceColors=[
+ ['#489ecd','#b2f5fa','#61c2e4','#90ecfa','#a0edf8','#75d8ed','#79ddf2','#76daef','#80def0'],
+ ['#397fac','#c9ffff','#53b7ca','#91ebe6','#bbf6e8','#79d9d7','#7bded8','#75d5d6','#80dddb'],
+ ['#3f589d','#a2c3ff','#6384d3','#8fbcff','#a5d2ff','#729feb','#739ee7','#7aa7ec','#74a3eb']
+];
+function ice(x,y,i,area=0){
+ const palette=iceColors[area],[edge,bright,shade,rim,gleam]=palette;
+ rect(x,y,40,40,edge);rect(x+1,y,39,39,bright);rect(x+1,y+2,38,36,palette[5+i%4]);
+ rect(x+1,y+36,38,3,shade);rect(x+1,y+2,2,36,rim);
  const u=x+4+rand(6),v=y+21+rand(10);
- line(u,v,u+14,v-14,'#a0edf8',4);line(u+6,v+1,u+20,v-13,'#a6eef9',2);
- line(x+6,y+8,x+10,y+4,'#aaf4fc',2);
- for(let j=0;j<4;j++)dot(x+4+rand(32),y+5+rand(30),choose(['#bfffff','#6ecfe9']),1+rand(2));
- if(!rand(3))line(x+28,y+29,x+33,y+24,'#d5ffff',2);
+ line(u,v,u+14,v-14,gleam,4);line(u+6,v+1,u+20,v-13,gleam,2);
+ line(x+6,y+8,x+10,y+4,gleam,2);
+ for(let j=0;j<4;j++)dot(x+4+rand(32),y+5+rand(30),choose([bright,shade]),1+rand(2));
+ if(!rand(3))line(x+28,y+29,x+33,y+24,bright,2);
 }
 const iceTile=paint(40,40,()=>ice(0,0,0));
 function holly(x,y){
@@ -107,13 +112,19 @@ function makeIsland(l,theme,level){
   box(17,15,390,266,15,'#cef2ff');box(19,15,386,262,14,'#fffff3');
   box(m-4,m-5,bw+8,bh+10,6,'#508abc');box(m-3,m-2,bw+6,bh+5,5,blueInk);
   for(let i=0;i<N;i++){
-   const [x,y]=xy(i);ice(x,y,i+floor(i/W));
+   const [x,y]=xy(i);ice(x,y,i+floor(i/W),theme);
+   if(l.wind[i]>=0)stamp(gusts[l.wind[i]],x,y);
    if(!l.ice[i]&&l.raw[i]!=='#')stamp(powder,x,y);
   }
   for(let i=0;i<N;i++)if(l.raw[i]==='#'){
    const [x,y]=xy(i);
    oval(x,y+20,40,19,'#3d7fb69c');snowCap(x+2,y+25,36,14);
-   stamp(trees[(i*7+floor(i/W)+level)%5<2?2:i%2],x-1,y-5)
+   const k=(i*7+floor(i/W)+level)%5;
+   const sprite=theme===2?(k<2?spires:winterFir):theme===1&&k<2?cottage:trees[k<2?2:i%2];
+   stamp(sprite,x-1,y-5);
+   if(theme===1&&k>=2){
+    for(let u=0;u<3;u++)star(x+9+10*u,y+11+4*(u%2),1,'#fffd91')
+   }
   }
   for(let x=25;x<X+12;x+=6+rand(6)){
    if(!rand(2))snowCap(x-5,m-16+rand(5),9+rand(9),7);
@@ -128,7 +139,17 @@ function makeIsland(l,theme,level){
   for(let y=m+4;y<Y-4;y+=9){
    for(const x of [m-14,X+7])snowCap(x-2+rand(3),y,9+rand(5),10+rand(6));
   }
-  for(const x of [m-9,X+9])for(const y of [m-10,Y+8])holly(x,y);
-  for(const x of [97,326])holly(x,Y+9);
+  if(theme){
+   for(const x of [m-10,X+9])for(const y of [m-9,Y+8])lamp(x,y,theme===2);
+   for(let j=0;j<18;j++){
+    const x=m+9+j*20,y=Y+12+round(2*sin(j*1.5));
+    const colors=theme===1?['#ff8a5e','#ffda3d','#64dfbb']:['#67f0ff','#f092ff','#fdf39f'];
+    oval(x-3,y-3,7,8,theme===1?'#ac4a46':'#6155a3');
+    oval(x-2,y-2,5,6,colors[j%3]);dot(x-1,y-1,'#fffaee',2)
+   }
+  }else{
+   for(const x of [m-9,X+9])for(const y of [m-10,Y+8])holly(x,y);
+   for(const x of [97,326])holly(x,Y+9);
+  }
  });
 }

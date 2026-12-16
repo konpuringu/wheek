@@ -9,7 +9,8 @@ const src = file => read('src/'+file);
 // A standalone build. The orchard pack uses the same world interface so
 // the combined edition can register it alongside its other adventures later.
 const packs = [
-  { game: orchard, modules: ['island'], style: 'orchard', tracks: ['orchard/mittens.mp3','orchard/lap.mp3','orchard/crunch.mp3'] }
+  { game: orchard, modules: ['island','winter'], style: 'orchard', tracks:
+    ['mittens','bell','sky','lap','half','crunch'].map(name=>'orchard/'+name+'.mp3') }
 ];
 const songs = [];
 const scripts = (names, source = src) => names.map(name => source(name+'.js')).join('\n');
@@ -17,7 +18,7 @@ function bundle({game,modules,tracks}) {
   const paths = game.levels.map(game.solve);
   const sources = tracks.map(name=>'@@SONG'+(songs.push(name)-1));
   const code = scripts(['engine','levels',...modules,'audio','movement',
-    'render','landscape','ui','film','world'],game.src);
+    'render','panorama','landscape','ui','props','film','world'],game.src);
   return `(function(){
 ${code}
 registerWorld({

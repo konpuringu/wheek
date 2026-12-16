@@ -3,6 +3,7 @@ function modal(name,title,body,closable=true){
  clearInput();mode=name;content.dataset.panel=name;levelsAudio();
  veil.hidden=false;$('screen').inert=true;$('pad').inert=true;
  content.innerHTML='<h2 id="modalTitle">'+title+'</h2>'+body;
+ $('window').scrollTop=0;
  $('close').hidden=!closable;
  (content.querySelector('.gold:not(:disabled)')||content.querySelector('button:not(:disabled)')||$('close')).focus({preventScroll:true});
 }

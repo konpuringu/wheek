@@ -16,7 +16,7 @@ async function test() {
     }));
     const p=await browser.newPage({...devices['iPhone 14'],deviceScaleFactor:1,reducedMotion:'reduce',
       storageState:{cookies:[],origins:[{origin,localStorage:legacy}]}});
-    p.setDefaultTimeout(12000);
+    p.setDefaultTimeout(23000);
     const errors=[], standalone=read('Wheek.html');
     p.on('pageerror',e=>{errors.push(e.message);console.error(e)});
     p.on('console',m=>{if (m.type()==='warning' && m.text().includes('Music unavailable')) errors.push(m.text())});
@@ -31,16 +31,16 @@ async function test() {
       await tap('return');
       await tap('resume');
     };
-    const music=async i=>p.waitForFunction(i=>songNow===i && record?.src.buffer.duration>(i?11:89)
-      && record.src.loop===(i===0),i);
+    const music=async i=>p.waitForFunction(i=>songNow===i && record?.src.buffer.duration>(i<3?80:11)
+      && record.src.loop===(i<3),i);
     const screen=async i=>{
       await p.waitForFunction(i=>mode==='movie'&&film.which===i,i,{timeout:22000});
-      await music(i);
+      await music([0,3,1,2,2,4,5][i]);
       assert.equal(await p.evaluate(i=>reached(i),i),true);
       if (!live) {
         // Advance through every expression, sound and prop, then use the skip button.
         await p.evaluate(()=>{
-          for (let at=film.elapsed;at<film.story.end-600;at+=140) {
+          for (let at=film.elapsed;at<film.story.end-1600;at+=140) {
             film.elapsed=at;
             film.last=time();
             world.runFilm(film.last);
@@ -60,8 +60,8 @@ async function test() {
     await tap('resume');
     await gallery(0);
     await tap('map');
-    assert.equal(await p.locator('[data-stage]').count(),6);
-    assert.equal(await p.locator('[data-stage]:disabled').count(),5);
+    assert.equal(await p.locator('[data-stage]').count(),18);
+    assert.equal(await p.locator('[data-stage]:disabled').count(),17);
     await tap('close');
     // A single long swipe must not continue across the next snow patch.
     const r=await p.locator('#board').boundingBox();
@@ -114,28 +114,47 @@ async function test() {
       await follow(p,[1,3]);
       await settle(2);
     }
-    const results=[5,8,9,12,13,17];
+    const results=[5,8,9,12,13,17,10,13,15,16,17,20,14,17,18,19,22,25];
+    const cartoons=[4,6,9,12,15];
     for (let i=0; i<results.length; i++) {
-      if (i===4) await screen(0);
+      if (cartoons.includes(i)) await screen(cartoons.indexOf(i));
       await p.waitForFunction(i=>mode==='game'&&level===i,i);
+      await music(Math.floor(i/6));
+      if (cartoons.includes(i)) await gallery(cartoons.indexOf(i)+1);
       if (i===4) {
-        await gallery(1);
         await tap('swap');
         await settle(1);
         assert.equal(await p.innerText('#moves'),'0');
         assert.equal(await p.evaluate(()=>s.turn),1);
         await p.keyboard.press('z');
       }
+      if (i===6 || i===12) {
+        // A wind turn and an entire glide over star snow each cost one move.
+        await p.keyboard.press(i===6?'ArrowRight':'ArrowDown');
+        await settle(1);
+        assert.deepEqual(await p.evaluate(()=>[s.p,s.ate,s.spent]),i===6?[5,2,0]:[39,0,1]);
+        assert.equal(await p.innerText('#moves'),'1');
+        await tap('undo');
+        assert.deepEqual(await p.evaluate(()=>[s.ate,s.spent]),[0,0]);
+        await tap('pause');
+        await tap('help');
+        assert.match(await p.innerText('#content'),/against the wind/);
+        assert.equal((await p.innerText('#content')).includes('Star snow'),i===12);
+        await tap('return');
+        await tap('resume');
+      }
       if (live) {
         await follow(p,await p.evaluate(()=>Array.from(routes[level],Number)));
       } else {
         await finishWithHints();
       }
-      if (i===5) {
-        await screen(1);
-        if (live) await screen(2);
+      if (i===17) {
+        await screen(5);
+        if (live) await screen(6);
       }
       await p.waitForFunction(()=>mode==='complete',null,{timeout:20000});
+      const message=await p.innerText('#content p');
+      assert(message.length>5 && !message.includes('undefined'));
       const extra=(!live && i===0)?2:0;
       assert.equal(await p.locator('.prizes .lit').count(),extra?2:3);
       assert.equal(await p.evaluate(()=>save.best[level]),results[i]+extra);
@@ -143,29 +162,50 @@ async function test() {
       await tap('next');
     }
     if (!live) {
-      assert.equal(await p.innerText('#starTally'),'17 / 18');
-      assert(await p.evaluate(()=>!save.celebrated&&save.reached===3));
+      assert.equal(await p.innerText('#starTally'),'53 / 54');
+      assert(await p.evaluate(()=>!save.celebrated&&save.reached===63));
       await p.tap('[data-stage="0"]');
-      await gallery(2);
+      await gallery(6);
       await finishWithHints();
-      await screen(2);
+      await screen(6);
       await p.waitForFunction(()=>mode==='complete');
       assert.equal(await p.innerText('#modalTitle'),'Perfect glide!');
       await tap('allStages');
     }
-    assert.equal(await p.innerText('#starTally'),'18 / 18');
-    assert(await p.evaluate(()=>save.celebrated && allStars() && save.reached===7));
+    assert.equal(await p.innerText('#starTally'),'54 / 54');
+    assert(await p.evaluate(()=>save.celebrated && allStars() && save.reached===127));
     await p.tap('[data-stage="0"]');
-    await gallery(3);
+    await gallery(7);
     await tap('pause');
+    await tap('shorts');
+    await tap('story4');
+    await screen(4);
+    await p.waitForFunction(()=>mode==='shorts');
+    await music(0);
+    assert.deepEqual(await p.evaluate(()=>[level,theme,past.length]),[0,0,0]);
+    await tap('return');
     await tap('backTitle');
     await p.reload();
     await tap('play');
-    await gallery(3);
+    await gallery(7);
     assert.deepEqual(await p.evaluate(names=>names.map(n=>localStorage.getItem(n)),legacy.map(l=>l.name)),
       legacy.map(l=>l.value));
+    // A completed six-stage preview should go to the village. Its medal
+    // scene must never unlock a full-game ending or another cartoon.
+    const preview={stage:5,moves:[],best:results.slice(0,6),reached:7,celebrated:true,bonusPending:true,orchardEnding:true};
+    await p.evaluate(data=>localStorage.setItem(saveKey,JSON.stringify(data)),preview);
+    await p.reload();
+    await tap('play');
+    assert.deepEqual(await p.evaluate(()=>[level,mode,totalStars(),save.reached,save.celebrated]),[6,'game',18,3,false]);
+    await gallery(2);
+    await p.evaluate(data=>localStorage.setItem(saveKey,JSON.stringify(data)),{
+      ...preview,stage:1,best:[5],moves:[1],reached:0
+    });
+    await p.reload();
+    await tap('play');
+    assert.deepEqual(await p.evaluate(()=>[level,mode,past.length,s.p,totalStars()]),[1,'game',1,7,3]);
     assert.deepEqual(errors,[]);
-    console.log(engine.name(),'standalone, controls, audio, save isolation, cartoons and 18 stars passed');
+    console.log(engine.name(),'standalone, controls, audio, save isolation, cartoons and 54 stars passed');
   } finally {
     await browser.close();
   }

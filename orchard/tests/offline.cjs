@@ -16,7 +16,7 @@ const types = {
 function serve(req, res) {
   const url = new URL(req.url, 'http://127.0.0.1');
   const file = url.pathname.slice('/wheek/'.length) || 'index.html';
-  if (!url.pathname.startsWith('/wheek/') || !/^(index\.html|Wheek\.html|manifest\.webmanifest|sw\.js|icons\/[\w-]+\.png|orchard\/(?:mittens|lap|crunch)\.mp3)$/.test(file)) {
+  if (!url.pathname.startsWith('/wheek/') || !/^(index\.html|Wheek\.html|manifest\.webmanifest|sw\.js|icons\/[\w-]+\.png|orchard\/(?:mittens|bell|sky|lap|half|crunch)\.mp3)$/.test(file)) {
     res.writeHead(404).end();
     return;
   }
@@ -70,13 +70,21 @@ async function run() {
     assert.equal(files.display, 'standalone');
     assert.equal(files.start, site);
     assert(files.sizes.every(n => n > 1000));
-    assert.deepEqual(await page.evaluate(()=>sources),['orchard/mittens.mp3','orchard/lap.mp3','orchard/crunch.mp3']);
+    assert.deepEqual(await page.evaluate(()=>sources),['mittens','bell','sky','lap','half','crunch'].map(t=>'orchard/'+t+'.mp3'));
+    for(const n of [6,12]){
+      await page.evaluate(n=>loadStage(n),n);
+      await page.waitForFunction(i=>songNow===i && record?.src.buffer.duration>80 && record.src.loop,n/6);
+    }
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(()=>!motion&&s.spent===1);
+    const spent=await page.evaluate(()=>JSON.stringify(s));
     await page.goto(site + 'index.html?source=bookmark');
     await ready(page);
     await page.tap('#play');
-    assert.equal(await page.evaluate(() => JSON.stringify(s)),position);
+    assert.equal(await page.evaluate(() => JSON.stringify(s)),spent);
     await page.keyboard.press('z');
     assert.equal(await page.textContent('#moves'),'0');
+    assert.equal(await page.evaluate(()=>s.spent),0);
     await page.tap('#pause');
     const download = page.waitForEvent('download');
     await page.tap('a[download]');

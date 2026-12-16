@@ -1,29 +1,33 @@
 function tip(message,duration=0){
  clearTimeout(noticeTimer);
  const ready=s.ate===l.total;
- $('tip').textContent=message||(ready?(buddy(s)===l.goal?'Switch to '+names[1-s.turn]+' for the carrot!':'All snacks packed! Head for the carrot.'):l.tip);
+ const tipText=level===6&&!past.length?'Slide right. The arrow turns you up the rink!':l.tip;
+ $('tip').textContent=message||(ready?(buddy(s)===l.goal?'Switch to '+names[1-s.turn]+' for the carrot!':'All snacks packed! Head for the carrot.'):tipText);
  if(duration)noticeTimer=setTimeout(()=>tip(),duration);
 }
 function move(d){
  if(mode!=='game'||motion)return;
  if(d===4&&s.q<0){walk(active(s));return}
- const from=s,swap=d===4,trail=[];
- const next=swap?transition(l,s,d):glide(l,s,d,trail);
+ const from=s,swap=d===4,trail=[],rolling=[];
+ const next=swap?transition(l,s,d):glide(l,s,d,trail,rolling);
  if(!next){
   if(DX[d])pose[s.turn]=DX[d];
   const near=l.step[active(s)][d];
+  if(l.wind[near]===(d+2)%4)tip('Headwind! Try crossing the arrow from the side.',2000);
   if(near>=0&&near===buddy(s))tip('Tap your friend or press Space to switch.',2000);
-  if(near>=0&&near===s.ball)tip('Snowballs stop before pigs, trees and snacks.',2300);
+  if(near>=0&&near===s.ball)tip('The snowball needs room to roll.',2300);
   if(time()-bumped>420)soundFX('bump');
   queue=[];auto=false;bumped=time();
   motion={from,d,start:bumped,duration:108,bump:true};return;
  }
  const push=from.ball!==next.ball,run=trail.length;
- const roll=push?Math.abs(next.ball-from.ball)/(DX[d]?1:W):0;
+ const roll=rolling.length;
  const slide=run>1;
- const duration=reduce.matches?70:swap?105:push?157+roll*90:slide?121+run*84:131;
+ const route=push?[from.ball,...rolling]:[active(from),...trail];
+ const bends=route.slice(1,-1).filter((i,j)=>direction(route[j],i)!==direction(i,route[j+2])).length;
+ const duration=reduce.matches?70:(swap?105:push?157+roll*90:slide?121+run*84:131)+bends*73;
  const start=lastStep=time();
- motion={from,d,start,duration,roll,slide,push,swap,trail,passed:0,ate:from.ate};
+ motion={from,d,start,duration,roll,slide,push,swap,trail,route,passed:0,ate:from.ate,spent:from.spent,heading:d};
  remember(d,next);persist();counters(from.ate);
  if(swap)soundFX('swap');
  else if(push)iceSound('roll',duration);
@@ -59,10 +63,22 @@ function stepGame(t){
  if(motion){
   const a=motion;
   if(a.trail){
-   const distance=fraction(a,t)*a.trail.length;
-   while(a.passed<a.trail.length&&a.passed+.77<=distance){
-    const i=a.trail[a.passed++];
-    if(l.food[i]&~a.ate){a.ate|=l.food[i];counters(a.ate);nibble(i,l.raw[i])}
+   const distance=a.push?rollFraction(a,t)*a.roll:fraction(a,t)*a.trail.length;
+   while(a.passed+1<a.route.length&&a.passed+.77<=distance){
+    const i=a.route[++a.passed];
+    if(!a.push && (l.food[i]&~a.ate)){
+     a.ate|=l.food[i];counters(a.ate);nibble(i,l.raw[i])
+    }
+    if(l.snow[i]&~a.spent){
+     a.spent|=l.snow[i];iceSound('star');sparkSpray(i,true);
+    }
+    if(l.wind[i]>=0&&a.passed+1<a.route.length){
+     const heading=direction(i,a.route[a.passed+1]);
+     if(a.heading!==heading){
+      a.heading=heading;iceSound('wind');sparkSpray(i,false);
+      if(!a.push&&DX[heading])pose[s.turn]=DX[heading];
+     }
+    }
    }
   }
   if(t>=a.start+a.duration){
@@ -73,7 +89,7 @@ function stepGame(t){
     else if(a.push){snowPuff(s.ball);iceSound('stop')}
     else if(a.slide){
      snowPuff(at);iceSound('stop');
-     if(s.q>=0&&l.step[at][a.d]===buddy(s)){
+     if(s.q>=0&&l.step[at][a.heading]===buddy(s)){
       popcorn[1-s.turn]=time()+430;bark(buddy(s),'Boop!',550)
      }
     }
@@ -108,7 +124,7 @@ function walk(target){
  }else if(l.raw[target]!=='#')path=pathTo(l,s,target);
  if(path?.length){queue=path;auto=true;return}
  soundFX('bump');
- if(l.raw[target]==='#')bark(active(s),'Too twiggy!',570);
+ if(l.raw[target]==='#')bark(active(s),['Too twiggy!','Cocoa break?','Brrr!'][theme],650);
  else tip(s.q<0?'Try approaching from a different side.':'Try another direction or switch pigs.',2050);
 }
 function cacheRoute(state,path){
@@ -150,7 +166,7 @@ async function getHint(){
  const d=path[0],next=transition(l,s,d);
  hintPath=[d];
  if(d===4){$('swap').classList.add('calling');tip('Switch to '+names[next.turn]+' with Space or the swap button.');return}
- const distance=Math.abs(active(s)-active(next))/(DX[d]?1:W);
+ const trail=[];glide(l,s,d,trail);
  tip(next.ball!==s.ball?'Nudge the snowball '+dirs[d]+'.':
-     names[s.turn]+', '+(distance>1?'slide ':'go ')+dirs[d]+(finished(l,next)?' for the carrot!':next.ate!==s.ate?' for a snack!':'.'));
+     names[s.turn]+', '+(trail.length>1?'slide ':'go ')+dirs[d]+(finished(l,next)?' for the carrot!':next.ate!==s.ate?' for a snack!':'.'));
 }

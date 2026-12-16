@@ -1,8 +1,15 @@
-const tunes=['Mittens for Two','One More Lap','The Golden Crunch'];
-function currentSong(){return film?.which||0}
+const tunes=['Mittens for Two','The Cider Bell','A Pocket of Sky','One More Lap','Half for You','The Golden Crunch'];
+function currentSong(){return film?.story.track??film?.story.area??theme}
 function iceSound(which,ms=0){
  if(!mixer||save.muted||!save.fx)return;
- if(which==='step'){
+ if(which==='wind'){
+  shush(2400,.105,.21);
+  tone(652,1220,.048,.19,.014,'sine',.042);
+  tone(914,1520,.022,.16,.078);
+ }else if(which==='star'){
+  shush(3080,.10,.24);
+  [83,86,90].forEach((n,i)=>chime(n,i*.066,.108-i*.018));
+ }else if(which==='step'){
   shush(1780,.105,.105);tone(214,109,.065,.088);
  }else if(which==='skate'){
   const dur=ms/1000;

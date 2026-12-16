@@ -427,6 +427,24 @@ body[data-story=title] #story{--brand:min(84dvh,94vw);--cast:min(91dvh,124vw);--
 #content[data-panel=shorts] p{margin-top:calc(16 * var(--u))}
 #content[data-panel=shorts] .filmBtn{height:calc(59 * var(--u))}
 #window{overflow:auto;scrollbar-width:thin}
+#content[data-panel=credits] .hero{width:calc(86 * var(--u))}
+.scoreList{display:grid;grid-template-columns:1fr 1fr;margin:calc(10 * var(--u)) 0 calc(17 * var(--u));gap:calc(15 * var(--u)) calc(18 * var(--u));font-size:calc(19 * var(--u))}
+#content[data-panel=help] .keyline{margin-bottom:calc(6 * var(--u))}
+@media(min-aspect-ratio:11/20){
+ #content[data-panel=shorts]:has(#story4){display:grid;grid-template-columns:1fr 1fr;column-gap:calc(14 * var(--u))}
+ #content[data-panel=shorts]>:not(.filmBtn),#content[data-panel=shorts] .filmBtn:nth-last-child(2):nth-child(even){grid-column:1/-1}
+ #content[data-panel=shorts] .filmBtn{font-size:calc(20 * var(--u));line-height:1}
+ #content[data-panel=help] .keyline{margin-bottom:calc(4 * var(--u))}
+}
+@media(min-aspect-ratio:9/10){
+ #window:has(#content[data-panel=help]){width:calc(858 * var(--u))}
+ #content[data-panel=help]{display:grid;grid-template-columns:1fr 1fr;column-gap:calc(22 * var(--u));row-gap:calc(8 * var(--u))}
+ #content[data-panel=help]>:not(.keyline),#content[data-panel=help] .keyline:has(.merit){grid-column:1/-1}
+}
+@media(min-aspect-ratio:2/3) and (max-height:720px){
+ #content[data-panel=complete] .hero{width:calc(76 * var(--u))}
+ #content[data-panel=complete] .prizes{margin-block:calc(7 * var(--u))}
+}
 @media (max-aspect-ratio:9/10){
  body[data-story=title] #story{--brand:min(77dvh,104vw);--cast:min(84dvh,121vw);--feet:59dvh}
  #wordmark{bottom:73dvh}
@@ -444,6 +462,16 @@ body[data-story=title] #story{--brand:min(84dvh,94vw);--cast:min(91dvh,124vw);--
  #wordmark{bottom:72dvh}
  #tip{-webkit-text-stroke:calc(4 * var(--u)) #294572}
 }
+.ribbonWind{animation:northernSky 11s ease-in-out infinite alternate;transform-origin:450px 130px}
+.ribbonWind.far{animation-duration:17s;animation-delay:-7.6s}
+@keyframes northernSky{from{transform:translateY(0) scaleY(.92);opacity:.93}to{transform:translateY(16px) scaleY(1.03);opacity:.66}}
+.winking{animation:shine 3s infinite alternate}
+.candle{animation:shine 2.8s ease-in-out infinite alternate}
+@keyframes shine{from{opacity:.5}to{opacity:1}}
+body[data-world="1"] #number{background:#a63742;border-color:#6b2641;color:#fff5ae}
+body[data-world="1"] #title{background:linear-gradient(#fff0b5,#ffba71);border-color:#682c38}
+body[data-world="2"] #number{background:#41327c;border-color:#2e254a;color:#fff0ac}
+body[data-world="2"] #title{background:linear-gradient(#e2ffff,#9fe8f3);border-color:#35336a;color:#352651;box-shadow:inset 0 calc(4 * var(--u)) #f5ffff,0 calc(5 * var(--u)) #459eca,0 calc(9 * var(--u)) #423166,0 calc(13 * var(--u)) #24254975}
 </style>
 </head>
 <body data-story="title">
@@ -928,8 +956,8 @@ function drawPig(index,t,f){
    if(DX[a.d]){sx-=hop*.16;sy+=hop*.09}else{sy-=hop*.15;sx+=hop*.09}
    mood='closed';
   }else{
-   const offset=tile*(a.trail?.length||1)*(1-f);
-   xx-=DX[a.d]*offset;yy-=DY[a.d]*offset;
+   if(a.skating){xx=a.skating.x;yy=a.skating.y}
+   else{xx-=DX[a.d]*tile*(1-f);yy-=DY[a.d]*tile*(1-f)}
    if(a.slide)hop=reduce.matches?0:sin(f*pi*2)*.48;
    sx=1+(a.push?-.065:.028)*hop;sy=1+(a.push?.03:-.035)*hop;
   }
@@ -1462,6 +1490,7 @@ function modal(name,title,body,closable=true){
  clearInput();mode=name;content.dataset.panel=name;levelsAudio();
  veil.hidden=false;$('screen').inert=true;$('pad').inert=true;
  content.innerHTML='<h2 id="modalTitle">'+title+'</h2>'+body;
+ $('window').scrollTop=0;
  $('close').hidden=!closable;
  (content.querySelector('.gold:not(:disabled)')||content.querySelector('button:not(:disabled)')||$('close')).focus({preventScroll:true});
 }
@@ -1629,54 +1658,78 @@ $('skip').onclick=finishFilm;
 
 (function(){
 'use strict';
-// Snow (.) grips the paws. Ice (~) carries them to the next foothold.
-// A snack lies on ice. The carrot and everyone's starting spots are snow.
+// Each pig and the ball start on firm snow. Snacks lie on ice.
+// A gust bends a glide, or stops you one tile short if you're facing into it.
+// Star snow grips once and leaves ice. Its bit is shared by both pigs and the ball.
+const arrows='^>v<';
 function parseLevel([title,tip,...rows]){
  const raw=rows.join('');
- if(rows.length!==H||rows.some(r=>r.length!==W)||/[^.#~*pqoCh]/.test(raw))throw Error('Bad map: '+title);
+ if(rows.length!==H||rows.some(r=>r.length!==W)||/[^.#~*pqoChs^>v<]/.test(raw))throw Error('Bad map: '+title);
  const cells=Array.from({length:N},(_,i)=>i);
- const snacks=cells.filter(i=>'ho'.includes(raw[i]));
- const food=new Int32Array(N);
+ const snacks=cells.filter(i=>'ho'.includes(raw[i])),stars=cells.filter(i=>raw[i]==='s');
+ const food=new Int32Array(N),snow=new Int32Array(N);
  snacks.forEach((i,n)=>food[i]=1<<n);
- const ice=cells.map(i=>'~oh'.includes(raw[i]));
+ stars.forEach((i,n)=>snow[i]=1<<n);
+ const wind=cells.map(i=>arrows.indexOf(raw[i]));
+ const ice=cells.map(i=>'~ohs'.includes(raw[i])||wind[i]>=0);
  const step=cells.map(i=>DX.map((x,d)=>{
   const u=i%W+x,v=Math.floor(i/W)+DY[d],j=u+v*W;
   return u<0||u>=W||v<0||v>=H||raw[j]==='#'?-1:j;
  }));
+ // Check the longest possible glide with every star already spent.
+ for(const i of cells)if(wind[i]>=0){
+  const seen=new Set();
+  for(let j=i,d=wind[i];j>=0&&ice[j];j=step[j][d]){
+   if(wind[j]===(d+2)%4)break;
+   if(wind[j]>=0)d=wind[j];
+   if(seen.has(j*4+d))throw Error('Wind loop: '+title);
+   seen.add(j*4+d);
+  }
+ }
  const p=raw.indexOf('p'),q=raw.indexOf('q'),goal=raw.indexOf('C'),ball=raw.indexOf('*');
- if(p<0||goal<0||snacks.length>20||'pqC*'.split('').some(c=>raw.indexOf(c)!==raw.lastIndexOf(c)))throw Error('Bad pieces: '+title);
- return {title,tip,raw,step,ice,food,snacks,goal,total:(1<<snacks.length)-1,start:{p,q,ball,turn:0,ate:0}};
+ if(p<0||goal<0||snacks.length+stars.length>20||'pqC*'.split('').some(c=>raw.indexOf(c)!==raw.lastIndexOf(c)))throw Error('Bad pieces: '+title);
+ return {title,tip,raw,step,ice,food,snacks,stars,snow,wind,goal,total:(1<<snacks.length)-1,start:{p,q,ball,turn:0,ate:0,spent:0}};
 }
 function buddy(s){return s.turn?s.p:s.q}
-function glide(l,s,d,trail){
+function direction(a,b){return b===a-W?0:b===a+1?1:b===a+W?2:3}
+function glide(l,s,d,trail,rolling){
  const other=buddy(s),from=active(s);
- let at=from,ball=s.ball,ate=s.ate;
+ let at=from,ball=s.ball,ate=s.ate,spent=s.spent,pushing=false;
  for(;;){
   const to=l.step[at][d];
-  if(to<0||to===other)break;
-  if(to===ball){
-   // Bumping into a ball ends a glide. Only a fresh nudge sends it off.
+  if(to<0||to===other||l.wind[to]===(d+2)%4)break;
+  if(!pushing&&to===ball){
+   // An approaching pig stops at the ball. A fresh nudge rolls it.
    if(at!==from)break;
-   for(;;){
-    const end=l.step[ball][d];
-    if(end<0||end===other||end===l.goal||(l.food[end]&~ate))break;
-    ball=end;if(!l.ice[end])break;
-   }
-   if(ball===to)return null;
+   if(trail)trail.push(to);
+   pushing=true;at=to;continue;
   }
-  at=to;ate|=l.food[to];
-  if(trail)trail.push(to);
-  if(!l.ice[at]||at===s.ball)break;
+  if(pushing){
+   if(to===l.goal||to===from||(l.food[to]&~ate))break;
+   if(rolling)rolling.push(to);
+  }else{
+   ate|=l.food[to];
+   if(trail)trail.push(to);
+  }
+  at=to;
+  if(!l.ice[at])break;
+  if(l.snow[at]&~spent){spent|=l.snow[at];break}
+  if(l.wind[at]>=0)d=l.wind[at];
+ }
+ if(pushing){
+  if(ball===at)return null;
+  ball=at;at=s.ball;
  }
  if(at===from)return null;
- return {p:s.turn?s.p:at,q:s.turn?at:s.q,turn:s.turn,ball,ate};
+ return {p:s.turn?s.p:at,q:s.turn?at:s.q,turn:s.turn,ball,ate,spent};
 }
 function transition(l,s,d){
  if(d===4)return s.q<0?null:{...s,turn:1-s.turn};
  return glide(l,s,d);
 }
 function keyOf(l,s,turn=s.turn){
- return (((s.p*(N+1)+s.q+1)*(N+1)+s.ball+1)*(l.total+1)+s.ate)*2+turn;
+ const positions=(s.p*(N+1)+s.q+1)*(N+1)+s.ball+1;
+ return ((positions*(1<<l.stars.length)+s.spent)*(l.total+1)+s.ate)*2+turn;
 }
 // One edge per paid move. Either pig can take that move at no extra cost.
 // Break ties locally by trying the active pig first.
@@ -1710,7 +1763,8 @@ function* search(l,start){
 // Tapping an ice square includes gliding across it. Never push a snowball
 // or switch pigs as a side effect of auto-walking.
 function pathTo(l,s,target,stop=false){
- const seen=new Set([active(s)]),queue=[[s,[]]];
+ const location=u=>u.spent*N+active(u);
+ const seen=new Set([location(s)]),queue=[[s,[]]];
  for(let j=0;j<queue.length;j++){
   const [state,path]=queue[j];
   for(let d=0;d<4;d++){
@@ -1718,7 +1772,8 @@ function pathTo(l,s,target,stop=false){
    if(!next||state.ball!==next.ball)continue;
    const at=active(next);
    if(stop?at===target:trail.includes(target))return [...path,d];
-   if(!seen.has(at)&&!finished(l,next)){seen.add(at);queue.push([next,[...path,d]])}
+   const pos=location(next);
+   if(!seen.has(pos)&&!finished(l,next)){seen.add(pos);queue.push([next,[...path,d]])}
   }
  }
  return null;
@@ -1760,13 +1815,97 @@ const levels=[
   '~~~~o~~~~',
   '~~#~~~#.~',
   '#~~p~~~~#'],
- ['The Last Slope','Two pigs, one snowball. Three very good brakes!',
+ ['The Pond Parade','Two pigs, one snowball. Three very good brakes!',
   '##~~~~~~#',
   '~~~###~~h',
   '~#~~..#.#',
   '#~~~*~~~~',
   'o~~#C#.hq',
-  '#p~~.~o~#']
+  '#p~~.~o~#'],
+ ['Catch a Breeze','Golden arrows turn your glide. It still costs one move!',
+  '##~.~.~##',
+  '#~~~~~~C#',
+  '~~#h.~#~~',
+  '~~~~#o~~~',
+  '#h.~~~.o#',
+  '##p~~^~##'],
+ ['The Twirly Whirl','Follow the arrows around two corners in one glide.',
+  '#~oh#~~~#',
+  '~.~.o~~~~',
+  '~C#~~h#~~',
+  '#~~~>~~^#',
+  '~~.#~#~~~',
+  '##p~.~~##'],
+ ['Headwinds','Skate into the wind to stop just before an arrow.',
+  '##~h~~~##',
+  '#p^#~#~~#',
+  '~.h~#~>~~',
+  '~.#ho~#o~',
+  '#~~...~~#',
+  '##C~#~~##'],
+ ['Snowball Post','Give the snowball a nudge. The wind can turn it too!',
+  '#~~###C~#',
+  'h~*~v.~~~',
+  '~~#p.h#~~',
+  '~~~~#~~.~',
+  '#~~.~~~~#',
+  '##o~#~~##'],
+ ['Scarf Season','A friend can stop you on the far side of a bend.',
+  '#h~~#~~h#',
+  '~~#~o~#.~',
+  '>~.~#~~~o',
+  '~#~^~.~#~',
+  'p~~#C#q~~',
+  '##~~.~~##'],
+ ['Lantern Lane','Think about where to park the snowball and Pepper.',
+  '##~~#~~##',
+  '#~.<~~~o#',
+  '~~#h~~#~h',
+  '~p~~#~~~~',
+  '#~~#~#*~#',
+  '##~~~Cq##'],
+ ['The First Star','Pink star snow stops you once, then turns into ice.',
+  '#~C###~~#',
+  '~~~~~.~h~',
+  '~~#ph.#o~',
+  '~.~~#~.~~',
+  '#~~s~~~~#',
+  '##o~#~~##'],
+ ['Three Wishes','Each star is good for one stop. Undo brings it back!',
+  '##~~~~~##',
+  '#~h~#s~~#',
+  '~s#p~~#.o',
+  '~~~~h~~s~',
+  '#C.~#oh~#',
+  '###~~~###'],
+ ['A Star Is Rolled','A snowball can use up star snow too.',
+  '#~~###~~#',
+  '~~p~.~ss~',
+  '~~#~.*#~o',
+  '~~~h#~~~~',
+  '#~~~C~h~#',
+  '##o~#~~##'],
+ ['Wish Upon a Wheek','Share the stars. A stop for one pig leaves ice for the other.',
+  '##~~~~q##',
+  '#~.#h#s~#',
+  '~^~~#~.~o',
+  '~~#p~~#~C',
+  '#~h~o~.~#',
+  '##~~#~~##'],
+ ['The Polar Twirl','Watch where the wind sends your snowball.',
+  '#ho#~sC##',
+  '~~##~~.~#',
+  '~~p.h~#~~',
+  '~s#~#>~~~',
+  '#o>*~.#.~',
+  '#~~##~h~#'],
+ ['Under the Aurora','Two scarves, one carrot. Save a bite for your friend!',
+  '##h~#Cq##',
+  '#~>~~*~~#',
+  '~~#~~~#~~',
+  '~~.~#o~~~',
+  '#~s#h#.~#',
+  '##p~~~~##']
 ];
 
 // All scenery on the rink is painted at the same 40 px scale as the pigs.
@@ -1842,15 +1981,20 @@ const powder=paint(40,40,()=>{
   }
  }
 });
-function ice(x,y,i){
- const shade=['#75d8ed','#79ddf2','#76daef','#80def0'][i%4];
- rect(x,y,40,40,'#489ecd');rect(x+1,y,39,39,'#b2f5fa');rect(x+1,y+2,38,36,shade);
- rect(x+1,y+36,38,3,'#61c2e4');rect(x+1,y+2,2,36,'#90ecfa');
+const iceColors=[
+ ['#489ecd','#b2f5fa','#61c2e4','#90ecfa','#a0edf8','#75d8ed','#79ddf2','#76daef','#80def0'],
+ ['#397fac','#c9ffff','#53b7ca','#91ebe6','#bbf6e8','#79d9d7','#7bded8','#75d5d6','#80dddb'],
+ ['#3f589d','#a2c3ff','#6384d3','#8fbcff','#a5d2ff','#729feb','#739ee7','#7aa7ec','#74a3eb']
+];
+function ice(x,y,i,area=0){
+ const palette=iceColors[area],[edge,bright,shade,rim,gleam]=palette;
+ rect(x,y,40,40,edge);rect(x+1,y,39,39,bright);rect(x+1,y+2,38,36,palette[5+i%4]);
+ rect(x+1,y+36,38,3,shade);rect(x+1,y+2,2,36,rim);
  const u=x+4+rand(6),v=y+21+rand(10);
- line(u,v,u+14,v-14,'#a0edf8',4);line(u+6,v+1,u+20,v-13,'#a6eef9',2);
- line(x+6,y+8,x+10,y+4,'#aaf4fc',2);
- for(let j=0;j<4;j++)dot(x+4+rand(32),y+5+rand(30),choose(['#bfffff','#6ecfe9']),1+rand(2));
- if(!rand(3))line(x+28,y+29,x+33,y+24,'#d5ffff',2);
+ line(u,v,u+14,v-14,gleam,4);line(u+6,v+1,u+20,v-13,gleam,2);
+ line(x+6,y+8,x+10,y+4,gleam,2);
+ for(let j=0;j<4;j++)dot(x+4+rand(32),y+5+rand(30),choose([bright,shade]),1+rand(2));
+ if(!rand(3))line(x+28,y+29,x+33,y+24,bright,2);
 }
 const iceTile=paint(40,40,()=>ice(0,0,0));
 function holly(x,y){
@@ -1878,13 +2022,19 @@ function makeIsland(l,theme,level){
   box(17,15,390,266,15,'#cef2ff');box(19,15,386,262,14,'#fffff3');
   box(m-4,m-5,bw+8,bh+10,6,'#508abc');box(m-3,m-2,bw+6,bh+5,5,blueInk);
   for(let i=0;i<N;i++){
-   const [x,y]=xy(i);ice(x,y,i+floor(i/W));
+   const [x,y]=xy(i);ice(x,y,i+floor(i/W),theme);
+   if(l.wind[i]>=0)stamp(gusts[l.wind[i]],x,y);
    if(!l.ice[i]&&l.raw[i]!=='#')stamp(powder,x,y);
   }
   for(let i=0;i<N;i++)if(l.raw[i]==='#'){
    const [x,y]=xy(i);
    oval(x,y+20,40,19,'#3d7fb69c');snowCap(x+2,y+25,36,14);
-   stamp(trees[(i*7+floor(i/W)+level)%5<2?2:i%2],x-1,y-5)
+   const k=(i*7+floor(i/W)+level)%5;
+   const sprite=theme===2?(k<2?spires:winterFir):theme===1&&k<2?cottage:trees[k<2?2:i%2];
+   stamp(sprite,x-1,y-5);
+   if(theme===1&&k>=2){
+    for(let u=0;u<3;u++)star(x+9+10*u,y+11+4*(u%2),1,'#fffd91')
+   }
   }
   for(let x=25;x<X+12;x+=6+rand(6)){
    if(!rand(2))snowCap(x-5,m-16+rand(5),9+rand(9),7);
@@ -1899,16 +2049,114 @@ function makeIsland(l,theme,level){
   for(let y=m+4;y<Y-4;y+=9){
    for(const x of [m-14,X+7])snowCap(x-2+rand(3),y,9+rand(5),10+rand(6));
   }
-  for(const x of [m-9,X+9])for(const y of [m-10,Y+8])holly(x,y);
-  for(const x of [97,326])holly(x,Y+9);
+  if(theme){
+   for(const x of [m-10,X+9])for(const y of [m-9,Y+8])lamp(x,y,theme===2);
+   for(let j=0;j<18;j++){
+    const x=m+9+j*20,y=Y+12+round(2*sin(j*1.5));
+    const colors=theme===1?['#ff8a5e','#ffda3d','#64dfbb']:['#67f0ff','#f092ff','#fdf39f'];
+    oval(x-3,y-3,7,8,theme===1?'#ac4a46':'#6155a3');
+    oval(x-2,y-2,5,6,colors[j%3]);dot(x-1,y-1,'#fffaee',2)
+   }
+  }else{
+   for(const x of [m-9,X+9])for(const y of [m-10,Y+8])holly(x,y);
+   for(const x of [97,326])holly(x,Y+9);
+  }
  });
 }
 
-const tunes=['Mittens for Two','One More Lap','The Golden Crunch'];
-function currentSong(){return film?.which||0}
+// The symbol, silhouette and colour all distinguish a gust from star snow.
+const gusts=DX.map((_,d)=>paint(40,40,()=>{
+ pen.translate(20,20);pen.rotate(d*pi/2);
+ const diamond=(y,r,c)=>poly(c,0,y-r,r,y,0,y+r,-r,y);
+ diamond(1,20,'#73402e');diamond(0,19,'#ffac34');diamond(-1,18,'#fff6a2');
+ diamond(-1,16,'#ffce43');diamond(0,14,'#ffd964');
+ poly('#922d37',-11,-1,0,-12,11,-1,9,2,4,2,4,9,-4,9,-4,2,-9,2);
+ poly('#e34136',-8,-1,0,-10,8,-1,2,-1,2,7,-2,7,-2,-1);
+ line(-5,-4,-1,-8,'#ff9380',2);
+ line(-12,-6,-6,-12,'#ffffea',2);line(8,10,12,6,'#ef891d',2);
+}));
+const starSnow=paint(40,40,()=>{
+ for(const [y,r,c] of [[2,19,'#653773'],[1,18,'#c95398'],[-1,18,'#ff8db4'],[-3,17,'#fff4fd'],[-2,16,'#ffc1da']]){
+  box(20-r,19-r+y,r*2,r*2,10,c);
+ }
+ const shape=(r,c,dy=0)=>{
+  const pts=[];
+  for(let j=0;j<10;j++){
+   const a=j*pi/5,k=r*(j%2?.57:1);
+   pts.push(round(20+k*sin(a)),round(18+dy-k*cos(a)));
+  }
+  poly(c,...pts)
+ };
+ shape(15,'#c0467c',1);shape(14,'#aa366e');shape(12,'#fff8c0');shape(10,'#ffca47');
+ poly('#fff4a5',20,9,20,18,12,16,17,15);
+ star(7,7,2,'white');star(32,27,2,'#fffdea');dot(8,25,'#fff',2);
+});
+const cottage=outlined(42,45,'#432439',()=>{
+ box(6,17,31,25,3,'#8e3e48');rect(8,19,27,19,'#db7351');
+ for(let y=23;y<39;y+=4)rect(8,y,26,1,'#c15746');
+ rect(28,4,7,10,'#7a3546');rect(29,4,4,10,'#ce6150');
+ box(27,3,9,3,1,'#fff5ed');
+ poly('#652f42',1,20,19,4,23,4,41,20,41,25,21,11,1,25);
+ poly('#e84644',1,19,21,2,41,19,41,22,21,8,1,22);
+ poly('#ffc06f',7,20,21,9,35,20);
+ poly('#fffcec',1,17,18,2,24,2,41,17,41,20,21,6,1,20);
+ for(let k=0;k<5;k++)snowCap(2+8*k,18-6*(2-Math.abs(2-k)),7,4);
+ dot(20,14,'#a24940',3);dot(21,14,'#ffed9c',2);
+ box(16,23,10,17,3,'#712e42');box(18,25,6,13,2,'#91494d');dot(22,31,'#ffe683',2);
+ for(const x of [8,27]){
+  box(x,24,7,10,1,'#713146');rect(x+1,25,5,7,'#ffbb38');rect(x+1,25,4,6,'#fff58b');
+  rect(x+3,25,1,8,'#ed8425');rect(x,28,6,1,'#ed8425');snowCap(x-1,34,9,4);
+ }
+ snowCap(4,39,11,5);snowCap(17,41,13,4);snowCap(30,38,10,6);
+});
+const winterFir=outlined(42,45,'#372749',()=>{
+ rect(17,30,9,10,'#724775');
+ for(let k=0;k<3;k++){
+  const m=k*4+2,y=33-k*10;
+  poly('#2d336d',m,y,21,y-18,42-m,y,38-m,y+4,21,y+2,4+m,y+4);
+  poly('#454b98',m,y-2,21,y-19,42-m,y-2,34-m,y+1,21,y-2,9+m,y+2);
+  poly('#736ab7',m+2,y-3,21,y-17,36-m,y-4,21,y-6,14+m,y);
+  poly('#a9c5ff',m+1,y-4,21,y-11-(2-k)*3,41-m,y-4,34-m,y-1,21,y-4,m+7,y-1);
+  poly('#ecf5ff',m+2,y-5,21,y-12-(2-k)*3,40-m,y-5,33-m,y-3,21,y-6,m+9,y-3);
+ }
+ star(12,23,2,'#6effda');star(27,34,2,'#ffda80');dot(23,14,'#ffddb2',2);
+ snowCap(9,39,13,5);snowCap(22,40,11,5)
+});
+const spires=outlined(42,45,'#343679',()=>{
+ oval(3,26,36,15,'#54428c');
+ for(const [x,y,r,h,a,c] of [[13,33,9,29,-.26,'#75c0ff'],[25,32,9,32,.12,'#8f9fff'],[12,38,7,20,-.41,'#9f97ff'],[26,39,7,24,.42,'#5cd8f9']]){
+  pen.save();pen.translate(x,y);pen.rotate(a);
+  poly('#3a559c',-r,-h+9,0,-h,r,-h+8,r-1,0,0,3,-r+1,0);
+  poly(c,-r+1,-h+9,0,-h+1,r-1,-h+9,r-2,-2,0,2,-r+2,0);
+  poly('#e0faff',0,-h+1,r-1,-h+9,0,-h+12,-r+1,-h+9);
+  poly('#85fff1',-r+2,-h+9,0,-h+12,-1,-3,-r+2,-1);
+  poly('#5664c3',1,-h+12,r-1,-h+8,r-3,-4,1,1);
+  line(-r+2,-h+9,-r+2,-6,'#eeffff',2);
+  pen.restore()
+ }
+ star(24,9,3,'white');star(11,29,2,'white');
+ snowCap(2,36,17,7);snowCap(13,39,18,6);snowCap(27,37,13,6)
+});
+function lamp(x,y,night){
+ const rim=night?'#513665':'#66263c',cap=night?'#8362d7':'#d5423c';
+ box(x-6,y-12,12,4,2,rim);box(x-9,y-9,18,18,5,rim);
+ box(x-7,y-8,14,15,4,'#ff893f');box(x-5,y-6,10,11,3,'#ffdc54');
+ star(x,y,3,'#fffde1');rect(x-3,y+8,6,2,cap);rect(x-1,y+10,2,4,'#ffc347');
+ box(x-10,y-10,20,5,2,rim);box(x-8,y-9,16,3,1,cap);snowCap(x-8,y-12,16,5)
+}
+
+const tunes=['Mittens for Two','The Cider Bell','A Pocket of Sky','One More Lap','Half for You','The Golden Crunch'];
+function currentSong(){return film?.story.track??film?.story.area??theme}
 function iceSound(which,ms=0){
  if(!mixer||save.muted||!save.fx)return;
- if(which==='step'){
+ if(which==='wind'){
+  shush(2400,.105,.21);
+  tone(652,1220,.048,.19,.014,'sine',.042);
+  tone(914,1520,.022,.16,.078);
+ }else if(which==='star'){
+  shush(3080,.10,.24);
+  [83,86,90].forEach((n,i)=>chime(n,i*.066,.108-i*.018));
+ }else if(which==='step'){
   shush(1780,.105,.105);tone(214,109,.065,.088);
  }else if(which==='skate'){
   const dur=ms/1000;
@@ -1925,29 +2173,33 @@ function iceSound(which,ms=0){
 function tip(message,duration=0){
  clearTimeout(noticeTimer);
  const ready=s.ate===l.total;
- $('tip').textContent=message||(ready?(buddy(s)===l.goal?'Switch to '+names[1-s.turn]+' for the carrot!':'All snacks packed! Head for the carrot.'):l.tip);
+ const tipText=level===6&&!past.length?'Slide right. The arrow turns you up the rink!':l.tip;
+ $('tip').textContent=message||(ready?(buddy(s)===l.goal?'Switch to '+names[1-s.turn]+' for the carrot!':'All snacks packed! Head for the carrot.'):tipText);
  if(duration)noticeTimer=setTimeout(()=>tip(),duration);
 }
 function move(d){
  if(mode!=='game'||motion)return;
  if(d===4&&s.q<0){walk(active(s));return}
- const from=s,swap=d===4,trail=[];
- const next=swap?transition(l,s,d):glide(l,s,d,trail);
+ const from=s,swap=d===4,trail=[],rolling=[];
+ const next=swap?transition(l,s,d):glide(l,s,d,trail,rolling);
  if(!next){
   if(DX[d])pose[s.turn]=DX[d];
   const near=l.step[active(s)][d];
+  if(l.wind[near]===(d+2)%4)tip('Headwind! Try crossing the arrow from the side.',2000);
   if(near>=0&&near===buddy(s))tip('Tap your friend or press Space to switch.',2000);
-  if(near>=0&&near===s.ball)tip('Snowballs stop before pigs, trees and snacks.',2300);
+  if(near>=0&&near===s.ball)tip('The snowball needs room to roll.',2300);
   if(time()-bumped>420)soundFX('bump');
   queue=[];auto=false;bumped=time();
   motion={from,d,start:bumped,duration:108,bump:true};return;
  }
  const push=from.ball!==next.ball,run=trail.length;
- const roll=push?Math.abs(next.ball-from.ball)/(DX[d]?1:W):0;
+ const roll=rolling.length;
  const slide=run>1;
- const duration=reduce.matches?70:swap?105:push?157+roll*90:slide?121+run*84:131;
+ const route=push?[from.ball,...rolling]:[active(from),...trail];
+ const bends=route.slice(1,-1).filter((i,j)=>direction(route[j],i)!==direction(i,route[j+2])).length;
+ const duration=reduce.matches?70:(swap?105:push?157+roll*90:slide?121+run*84:131)+bends*73;
  const start=lastStep=time();
- motion={from,d,start,duration,roll,slide,push,swap,trail,passed:0,ate:from.ate};
+ motion={from,d,start,duration,roll,slide,push,swap,trail,route,passed:0,ate:from.ate,spent:from.spent,heading:d};
  remember(d,next);persist();counters(from.ate);
  if(swap)soundFX('swap');
  else if(push)iceSound('roll',duration);
@@ -1983,10 +2235,22 @@ function stepGame(t){
  if(motion){
   const a=motion;
   if(a.trail){
-   const distance=fraction(a,t)*a.trail.length;
-   while(a.passed<a.trail.length&&a.passed+.77<=distance){
-    const i=a.trail[a.passed++];
-    if(l.food[i]&~a.ate){a.ate|=l.food[i];counters(a.ate);nibble(i,l.raw[i])}
+   const distance=a.push?rollFraction(a,t)*a.roll:fraction(a,t)*a.trail.length;
+   while(a.passed+1<a.route.length&&a.passed+.77<=distance){
+    const i=a.route[++a.passed];
+    if(!a.push && (l.food[i]&~a.ate)){
+     a.ate|=l.food[i];counters(a.ate);nibble(i,l.raw[i])
+    }
+    if(l.snow[i]&~a.spent){
+     a.spent|=l.snow[i];iceSound('star');sparkSpray(i,true);
+    }
+    if(l.wind[i]>=0&&a.passed+1<a.route.length){
+     const heading=direction(i,a.route[a.passed+1]);
+     if(a.heading!==heading){
+      a.heading=heading;iceSound('wind');sparkSpray(i,false);
+      if(!a.push&&DX[heading])pose[s.turn]=DX[heading];
+     }
+    }
    }
   }
   if(t>=a.start+a.duration){
@@ -1997,7 +2261,7 @@ function stepGame(t){
     else if(a.push){snowPuff(s.ball);iceSound('stop')}
     else if(a.slide){
      snowPuff(at);iceSound('stop');
-     if(s.q>=0&&l.step[at][a.d]===buddy(s)){
+     if(s.q>=0&&l.step[at][a.heading]===buddy(s)){
       popcorn[1-s.turn]=time()+430;bark(buddy(s),'Boop!',550)
      }
     }
@@ -2032,7 +2296,7 @@ function walk(target){
  }else if(l.raw[target]!=='#')path=pathTo(l,s,target);
  if(path?.length){queue=path;auto=true;return}
  soundFX('bump');
- if(l.raw[target]==='#')bark(active(s),'Too twiggy!',570);
+ if(l.raw[target]==='#')bark(active(s),['Too twiggy!','Cocoa break?','Brrr!'][theme],650);
  else tip(s.q<0?'Try approaching from a different side.':'Try another direction or switch pigs.',2050);
 }
 function cacheRoute(state,path){
@@ -2074,9 +2338,9 @@ async function getHint(){
  const d=path[0],next=transition(l,s,d);
  hintPath=[d];
  if(d===4){$('swap').classList.add('calling');tip('Switch to '+names[next.turn]+' with Space or the swap button.');return}
- const distance=Math.abs(active(s)-active(next))/(DX[d]?1:W);
+ const trail=[];glide(l,s,d,trail);
  tip(next.ball!==s.ball?'Nudge the snowball '+dirs[d]+'.':
-     names[s.turn]+', '+(distance>1?'slide ':'go ')+dirs[d]+(finished(l,next)?' for the carrot!':next.ate!==s.ate?' for a snack!':'.'));
+     names[s.turn]+', '+(trail.length>1?'slide ':'go ')+dirs[d]+(finished(l,next)?' for the carrot!':next.ate!==s.ate?' for a snack!':'.'));
 }
 
 // Add knitted collars to each original pose, including the sleepy ones.
@@ -2107,14 +2371,39 @@ function snowPuff(pos){
    vx:rand(27)-13,vy:-7-rand(11),kind:'powder',shape:j%4,hue:choose(['white','#dcfbff','#95caef'])})
  }
 }
+function sparkSpray(pos,pink){
+ if(reduce.matches)return;
+ const [x,y]=xy(pos),palette=pink?['#ff5592','#ffb2ec','#ffdd78','white']:['#fff594','#ffb540','white'];
+ for(let i=0;i<14;i++){
+  const a=2*pi*i/14;
+  particles.push({born:time(),life:280+rand(210),x:x+20+8*cos(a),y:y+17+8*sin(a),
+   vx:cos(a)*15,vy:sin(a)*13-12,kind:'spark',shape:i%2?2:1,hue:choose(palette)})
+ }
+}
+// Follow the actual traversed squares. Round the last quarter tile on
+// either side of a corner so the skater and the spray follow the same arc.
+function pointOn(route,dist){
+ const end=route.length-1,i=Math.min(end-1,floor(dist)),j=round(dist);
+ const radius=.27;
+ if(j>0&&j<end&&Math.abs(dist-j)<radius){
+  const a=direction(route[j-1],route[j]),b=direction(route[j],route[j+1]);
+  if(a!==b){
+   const [x,y]=xy(route[j]),u=.5+(dist-j)/(radius*2);
+   const back=tile*radius*(1-u)**2,ahead=tile*radius*u*u;
+   return {x:x-DX[a]*back+DX[b]*ahead,y:y-DY[a]*back+DY[b]*ahead,d:u<.5?a:b};
+  }
+ }
+ const [x,y]=xy(route[i]),d=direction(route[i],route[i+1]),f=(dist-i)*tile;
+ return {x:x+DX[d]*f,y:y+DY[d]*f,d}
+}
 function drawBall(t){
  if(s.ball<0)return;
  const a=motion,[u,v]=xy(s.ball);
  let x=u,y=v,angle=0,k=1;
  if(a?.push){
-  const [a0,b0]=xy(a.from.ball);
   k=rollFraction(a,t);
-  x=a0+(u-a0)*k;y=b0+(v-b0)*k;
+  const pt=pointOn(a.route,k*a.roll);
+  x=pt.x;y=pt.y;
   angle=(DX[a.d]||DY[a.d])*pi*2*ceil(a.roll/3)*k;
  }
  shadow(x,y,17);
@@ -2122,22 +2411,66 @@ function drawBall(t){
  stamp(snowball,-20,-20);pen.restore();
 }
 function skateTrail(t,a,f){
- const [x,y]=xy(active(a.from)),pos=a.trail.length*f*tile;
+ const pos=a.trail.length*f*tile;
  if(pos<4)return;
- pen.save();
- pen.translate(x+20+pos*DX[a.d],y+33+pos*DY[a.d]);pen.rotate((a.d-1)*pi/2);
  const len=Math.min(pos,63);
- for(let j=0;j<len;j+=2){
-  pen.globalAlpha=(1-j/len)*.82;
-  for(let side of [-1,1])rect(-j,side*5+sin((pos-j)/12)*1.5,3,2,'#e8ffff');
+ for(let j=2;j<len;j+=2){
+  const {x,y,d}=pointOn(a.route,(pos-j)/tile);
+  pen.globalAlpha=(1-j/len)*.85;
+  for(const k of [-1,1]){
+   const w=k*5+sin((pos-j)/12)*1.5;
+   rect(x+20-DY[d]*w,y+33+DX[d]*w,DX[d]?3:2,DY[d]?3:2,'#e8ffff')
+  }
  }
  for(let j=0;j<6;j++){
   const p=(t/290+j/6)%1;
   if(pos<13+24*p)continue;
+  const {x,y,d}=pointOn(a.route,(pos-12-24*p)/tile),w=(j%2?-1:1)*(5+7*p);
   pen.globalAlpha=(1-p)*.94;
-  star(-12-24*p,(j%2?-1:1)*(5+8*p),j%3?1:2,'white');
+  star(x+20-DY[d]*w,y+33+DX[d]*w,j%3?1:2,'white');
  }
- pen.restore();
+ pen.globalAlpha=1;
+}
+function winterHints(t){
+ if(!hintPath.length)return;
+ const d=hintPath[0];
+ if(d===4){showRoute(t);return}
+ const path=[],roll=[];
+ glide(l,s,d,path,roll);
+ const route=[active(s),...path,...roll];
+ if(!roll.length&&route.every((v,j)=>!j||direction(route[j-1],v)===d)){showRoute(t);return}
+ const last=route.length-1;
+ for(let j=2;j<last*4;j++){
+  const pos=(j+(reduce.matches?0:t/560%1))/4,{x,y}=pointOn(route,pos);
+  oval(x+17,y+17,6,6,'#713421');oval(x+18,y+18,4,4,roll.length?'#cffaff':'#ffea83');
+ }
+ // Show the input near the pig and the landing point after the bend.
+ const [x,y]=xy(route[0]),[u,v]=xy(route[last]);
+ oval(u+12,v+12,17,17,'#683526');oval(u+14,v+14,13,13,'#ffc925');star(u+20,v+20,4,'#fffbe8');
+ pen.save();pen.translate(x+20+DX[d]*30,y+20+DY[d]*30);pen.rotate(d*pi/2);
+ oval(-11,-11,22,22,'#552c27');oval(-9,-9,18,18,'#ffd33c');
+ poly('#713421',0,-7,7,1,3,1,3,6,-3,6,-3,1,-7,1);
+ pen.restore()
+}
+function starlight(t,a){
+ const spent=a?.spent??s.spent;
+ for(const i of l.stars)if(!(l.snow[i]&spent)){
+  const [x,y]=xy(i);
+  stamp(starSnow,x,y);
+  if(!reduce.matches){
+   const phase=t*.006+i*.6;
+   star(x+14,y+13,round(2+1.6*sin(phase)),'white');
+   star(x+30,y+8,round(1.4+cos(phase)),'#fffeec');
+  }
+ }
+ if(reduce.matches)return;
+ for(let i=0;i<N;i++)if(l.wind[i]>=0){
+  const [x,y]=xy(i),d=l.wind[i],f=(t/1350+i*.651)%1;
+  pen.save();pen.translate(x+20,y+20);pen.rotate(pi*d/2);
+  pen.globalAlpha=sin(pi*f);
+  for(const dx of [-11,10])rect(dx,7-f*19,2,4,'#fffcd6');
+  pen.restore()
+ }
 }
 function renderBoard(t){
  pen=ctx;pen.clearRect(0,0,CW,CH);pen.save();
@@ -2152,6 +2485,7 @@ function renderBoard(t){
    if(k<1){const [x,y]=xy(i);star(x+8+(i%3)*9,y+10+floor(i/9)*3,round(3*sin(pi*k)),'#fff')}
   }
  }
+ starlight(t,a);
  for(const i of [...l.snacks,l.goal]){
   if(l.food[i]&ate||i===l.goal&&winning&&t>=winning)continue;
   const [x,y]=xy(i),phase=t*.004+i*13,ready=i===l.goal&&ate===l.total;
@@ -2167,21 +2501,174 @@ function renderBoard(t){
   star(x+33,y+23,reduce.matches?2:round(2+cos(phase)),glint);
  }
  drawBall(t);
- if(a?.slide&&!reduce.matches)skateTrail(t,a,f);
+ if(a?.slide){
+  a.skating=pointOn(a.route,f*a.trail.length);
+  if(!reduce.matches)skateTrail(t,a,f);
+ }
  if(s.q>=0)drawPig(1-s.turn,t,f);
  drawPig(s.turn,t,f);
- if(!a)showRoute(t);
+ if(!a)winterHints(t);
  effects(t);pen.restore()
+}
+
+// Bright afternoon on the village green and a moonlit frozen lake.
+// Near objects frame the board. The horizon rises above it on a tall phone.
+function panorama(area,w,tall,movie,near,ground,use,repeat){
+ const dusk=area===1,span=w/900,small=tall&&!movie;
+ const horizon=small?214:movie?445:480;
+ const scale=Math.min(1,w/1150);
+ const base=movie?595:690;
+ const distant=repeat(ceil(w/38)+3,i=>{
+  const x=i*38-23,y=horizon+18*sin(i*.62),h=35+(i*41)%57;
+  return `<path d="M${x-42} ${y+20}l42 -${h} 42 ${h}v24h-84Z" fill="${dusk?'#b47085':'#6565b7'}"/>`;
+ });
+ const peaks=repeat(ceil(w/240)+3,i=>{
+  const x=(i-1)*240+92,y=horizon-(85+63*cos(i*5+2))*(small?.35:1),r=small?.58:1;
+  return `<g transform="translate(${x} ${y}) scale(1 ${r})">
+   <path fill="${dusk?'#c48096':'#494d9c'}" d="M-315 213L-16 -44Q2 -66 19 -42L300 213Z"/>
+   <path fill="${dusk?'#de96a0':'#6b74c5'}" d="M-300 213L-10 -46L5 -47L-67 93L-100 80L-195 213Z"/>
+   <path fill="${dusk?'#ffe4cc':'#9ac8f0'}" d="M-113 39L-16 -44Q0 -65 19 -42L111 42L66 24L51 32L20 4L-2 17L-26 -4L-66 32L-74 18Z"/>
+   <path fill="${dusk?'#fff1d9':'#c3f6fa'}" d="M-110 37L-16 -44Q-5 -58 5 -54L-12 -13L-26 -4L-67 31L-74 18Z"/>
+  </g>`
+ });
+ const stars=repeat(Math.min(140,ceil(w/12)),i=>{
+  const x=(i*127.35+9)%w,y=12+((i*17.12+i*i*3.11)%332),k=.12+(i%7)*.045;
+  return i%6===1?`<g transform="translate(${x} ${y}) scale(${k})"><use href="#iceStar" class="winking" style="animation-delay:-${i*.37}s"/></g>`:
+   `<circle cx="${x}" cy="${y}" r="${i%3===0?2:1.25}" fill="#e6faff" opacity="${.42+(i%5)*.11}"/>`
+ });
+ const garland=repeat(ceil(w/350)+1,i=>{
+  const bulbs=repeat(9,k=>{
+   const t=(k+.5)/9,r=k%3===1?10:7;
+   return `<g transform="translate(${t*350} ${74*4*t*(1-t)})">
+    <rect x="-4" width="8" height="9" fill="#8e4354"/>
+    <circle cy="16" r="25" fill="url(#goldGlow)" opacity=".77"/>
+    <ellipse cy="14" rx="${r}" ry="${r+2}" fill="${['#fff8b9','#ffda58','#fff8cd'][k%3]}"/>
+   </g>`
+  });
+  return `<g transform="translate(${i*350-38} -8)"><path d="M0 0Q175 148 350 0" fill="none" stroke="#7c465b" stroke-width="5"/>${bulbs}</g>`;
+ });
+ const village=repeat(ceil(w/(140*scale))+2,i=>{
+  const k=(.54+.16*(i%3))*scale;
+  return use('ciderHut',i*140*scale-30,horizon+38+sin(i*4)*24,k,i%2)
+ });
+ const rim=repeat(ceil(w/(77*scale))+1,i=>use('violetFir',i*77*scale-4,horizon+43+round(23*sin(i)),(.52+i%5*.12)*scale,i%2));
+ const shine=repeat(35,i=>`<rect x="${(i*193.32)%w}" y="${horizon+90+(i*43.37)%307}" width="${30+i%5*28}" height="${3+i%3}" rx="3" opacity=".36" fill="#adfafa"/>`);
+ const light=`<g transform="scale(${span} ${small?.5:1})">
+   <path class="ribbonWind" fill="url(#northern)" d="M-80 50C233 426 380 120 536 148C737 191 730 15 976 88V-214H-80Z"/>
+   <path class="ribbonWind far" fill="url(#polar)" d="M-70 142C152 -27 192 299 426 191S699 312 967 102V-95H-70Z"/>
+   <path fill="url(#northern)" opacity=".56" d="M-50 300C231 332 320 69 541 189C666 258 718 170 946 159V-50H-50Z"/>
+  </g>`;
+ const moon=`<g transform="translate(${w*(tall?.74:.84)} ${small?121:155}) scale(${small?.48:.98})">
+   <circle r="113" fill="url(#moonGlow)"/><path d="M23 -56A60 60 0 1 0 53 29A59 59 0 0 1 23 -56" fill="#fff7c6" transform="rotate(-16)"/>
+   <use href="#iceStar" transform="translate(44 -29) scale(.56)"/><use href="#iceStar" transform="translate(76 14) scale(.32)"/>
+  </g>`;
+ return `<defs>
+  <linearGradient id="evening" x2="0" y2="1">
+   <stop stop-color="${dusk?'#c47294':'#1b235e'}"/><stop offset=".43" stop-color="${dusk?'#ffa481':'#274c91'}"/>
+   <stop offset=".78" stop-color="${dusk?'#ffd675':'#5978ce'}"/><stop offset="1" stop-color="${dusk?'#ffecb6':'#edb1f7'}"/>
+  </linearGradient>
+  <linearGradient id="northern" x2=".18" y2="1">
+   <stop stop-color="#59d9fc" stop-opacity="0"/><stop offset=".46" stop-color="#22c7bb" stop-opacity=".05"/>
+   <stop offset=".87" stop-color="#27e0cc" stop-opacity=".64"/><stop offset="1" stop-color="#80ffcf" stop-opacity=".96"/>
+  </linearGradient>
+  <linearGradient id="polar" x2="0" y2="1">
+   <stop stop-color="#a384ed" stop-opacity="0"/><stop offset=".69" stop-color="#8076eb" stop-opacity=".22"/>
+   <stop offset="1" stop-color="#e49dff" stop-opacity=".58"/>
+  </linearGradient>
+  <linearGradient id="banks" x2=".05" y2="1"><stop stop-color="${dusk?'#fff3d8':'#ddf6ff'}"/><stop offset=".42" stop-color="${dusk?'#ffdddc':'#a2ccf7'}"/><stop offset="1" stop-color="${dusk?'#e994a6':'#687ccc'}"/></linearGradient>
+  <linearGradient id="pond" x2="0" y2="1"><stop stop-color="${dusk?'#ffc296':'#adccff'}"/><stop offset="1" stop-color="${dusk?'#de7085':'#4f67c3'}"/></linearGradient>
+  <radialGradient id="goldGlow"><stop stop-color="#fff994"/><stop offset="1" stop-color="#ffda6a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="moonGlow"><stop stop-color="#8ffffc" stop-opacity=".54"/><stop offset="1" stop-color="#5fe5ed" stop-opacity="0"/></radialGradient>
+  <path id="iceStar" fill="#fff6c8" d="M0 -23Q2 -4 17 0Q3 3 0 23Q-5 4 -17 0Q-4 -4 0 -23Z"/>
+  <g id="villageLamp">
+   <ellipse rx="53" ry="10" opacity=".26" fill="#8a475e"/>
+   <rect x="-9" y="-205" width="18" height="209" rx="8" fill="#6e354b"/>
+   <rect x="-6" y="-190" width="6" height="188" rx="3" fill="#bd6256"/>
+   <path d="M-29 -3L-15 -44H15L29 -3" fill="#782e50"/>
+   <circle cy="-212" r="102" fill="url(#goldGlow)" class="candle"/>
+   <path d="M-38 -244H38L26 -176H-26Z" fill="#ffab35" stroke="#843f4b" stroke-width="9"/>
+   <path d="M-30 -238H30L20 -187H-20Z" fill="#fff49d"/>
+   <path d="M0 -241V-182M-31 -203H31" stroke="#cf6750" stroke-width="6"/>
+   <path d="M-50 -239L-23 -269L0 -274L23 -269L50 -239Z" fill="#963e51"/>
+   <path d="M-48 -251Q-33 -280 0 -280Q32 -280 48 -251Q49 -237 26 -248Q14 -232 -1 -249Q-31 -246 -48 -251" fill="#fff7e5"/>
+   <path d="M-29 5Q-29 -19 -9 -11Q1 -21 14 -14Q37 -15 39 5Z" fill="#fff4eb"/>
+   <path d="M0 -145Q-67 -190 -50 -138Q-52 -109 1 -138Q51 -114 48 -144Q54 -187 0 -145" fill="#c23044" stroke="#8c3541" stroke-width="4"/>
+   <circle cy="-144" r="12" fill="#ff6352"/>
+  </g>
+  <g id="bakeShop">
+   <ellipse rx="151" ry="27" fill="#ac5973" opacity=".35"/>
+   <rect x="-118" y="-152" width="236" height="155" rx="8" fill="#ae4850"/>
+   <rect x="-103" y="-117" width="206" height="118" rx="8" fill="#f39251"/>
+   <rect x="-88" y="-87" width="176" height="78" rx="7" fill="#9f3e49"/>
+   <rect x="-81" y="-82" width="162" height="62" rx="5" fill="#ffda66"/>
+   <path d="M-43 -83V-20M43 -83V-20M0 -83V-20M-85 -49H86" stroke="#de6540" stroke-width="9"/>
+   <path d="M-137 -131L-84 -222H84L137 -131Z" fill="#ae334c"/>
+   ${repeat(9,i=>`<path d="M${-135+i*30} -126l${(4-i)*8} -35h22l${(i-3)*8} 35v10a15 15 0 0 1 -30 0Z" fill="${i%2?'#fff2cb':'#f25547'}"/>`)}
+   <path d="M-122 -157Q-136 -173 -101 -194Q-105 -228 -67 -230H72Q111 -229 108 -194Q137 -176 119 -155Q96 -136 72 -155Q56 -135 22 -149Q-18 -131 -49 -157Q-95 -142 -122 -157" fill="#ffe9cd"/>
+   <path d="M-111 -170Q-99 -195 -90 -191Q-91 -222 -69 -222H77Q92 -222 100 -192Q125 -180 113 -166Q78 -182 52 -163Q-3 -175 -48 -166Q-100 -158 -111 -170" fill="white"/>
+   <circle cy="-200" r="46" fill="#923947"/><circle cy="-200" r="38" fill="#ffe289"/>
+   ${use('pippin',0,-198,1.08)}
+   <path d="M-135 5Q-134 -21 -108 -17Q-98 -33 -66 -11Q-6 -14 27 -6Q56 -19 71 -13Q94 -36 121 -16Q145 -19 149 5Z" fill="#fff3e6"/>
+  </g>
+  <g id="violetFir">
+   <ellipse rx="93" ry="13" fill="#342d8f" opacity=".3"/>
+   <rect x="-14" y="-74" width="28" height="77" fill="#443271"/>
+   ${repeat(3,j=>`<g transform="translate(0 ${-44-65*j}) scale(${1-.13*j})">
+    <path d="M-92 -14Q-34 -77 -8 -162Q0 -178 8 -162Q36 -74 92 -14Q109 10 54 2Q8 32 -29 7Q-110 19 -92 -14" fill="#282969"/>
+    <path d="M-89 -17L0 -160L89 -17Q68 5 37 -13Q1 10 -24 -15Q-63 6 -89 -17" fill="#3e4294"/>
+    <path d="M-87 -27Q-49 -79 -9 -152Q0 -179 9 -152Q47 -72 83 -27Q84 -5 54 -14Q19 -2 1 -17Q-27 -2 -51 -14Q-94 -2 -87 -27" fill="#7a97dc"/>
+    <path d="M-86 -34Q-35 -97 -9 -161Q0 -188 9 -161Q51 -70 86 -34Q71 -18 48 -26Q20 -21 2 -31Q-17 -19 -66 -30Z" fill="#d6f2ff"/>
+    <path d="M-80 -38L0 -167L-13 -85L-36 -72L-45 -50Z" fill="#a1e5ff"/>
+    ${use('iceStar',-43+j*45,-10,.49)}
+   </g>`)}
+   <path d="M-47 3Q-44 -20 -19 -14Q-11 -29 13 -16Q50 -19 58 3Z" fill="#cff2ff"/>
+  </g>
+  <g id="prism">
+   <path d="M-32 -10L-37 -109L-4 -162L28 -110L24 -8L-4 5Z" fill="#424490"/>
+   <path d="M-27 -14L-31 -107L-4 -154L21 -108L18 -12L-4 -2Z" fill="#8574d9"/>
+   <path d="M-31 -107L-4 -88V-3L-27 -14Z" fill="#5bd8ee"/>
+   <path d="M-31 -107L-4 -154L21 -108L-4 -88Z" fill="#cafaff"/>
+   <path d="M-31 -107L-4 -154L-4 -88Z" fill="#87fff4"/>
+   ${use('iceStar',11,-105,.66)}
+  </g>
+  <g id="rime">
+   <use href="#prism" transform="translate(-27) rotate(-19) scale(.87)"/>
+   <use href="#prism" transform="translate(25) rotate(12) scale(1.23)"/>
+   <use href="#prism" transform="translate(62) rotate(31) scale(.73)"/>
+   <path d="M-128 13Q-102 -29 -53 -22Q-23 -54 11 -28Q41 -36 79 -17Q121 -18 137 13Z" fill="#dcf4ff"/>
+  </g>
+ </defs>
+ <rect width="100%" height="${horizon+90}" fill="url(#evening)"/>
+ ${dusk?`<circle cx="${w*.87}" cy="${small?131:202}" r="${scale*64}" fill="#fff2b0"/>
+ <g opacity=".42">${use('cloudPuff',w*.09,small?136:178,scale)}${use('cloudPuff',w*.94,small?152:251,scale*1.3)}</g>`:light+stars+moon}
+ ${peaks}
+ <g opacity=".61">${distant}</g>
+ <rect y="${horizon}" width="100%" height="900" fill="url(#pond)"/>
+ ${dusk?village:rim+shine}
+ <path d="M0 ${ground-84}Q${w*.51} ${ground+100} ${w} ${ground-105}V900H0Z" fill="url(#banks)"/>
+ ${dusk?`
+  ${use('ciderHut',w*.91,base-96,near*1.52,true)}
+  ${use('bakeShop',w*.061,base-26,near*1.05)}
+  ${use('villageLamp',w*.009,base+31,near*1.18)}
+  ${use('villageLamp',w*.906,base+15,near*1.14)}
+  <g transform="scale(1 ${tall?.6:1})">${garland}</g>
+  ${use('hollyBush',0,906,near*1.3)}${use('hollyBush',w,906,near*1.3,true)}`:`
+  ${use('violetFir',w*.087,base-62,near*1.22)}${use('violetFir',w*.022,base+21,near*1.62,true)}
+  ${use('violetFir',w*.903,base-66,near*1.03,true)}${use('violetFir',w*.968,base+6,near*1.56)}
+  ${use('rime',w*.062,base+125,near)}${use('rime',w*.94,base+88,near*1.08,true)}
+  ${use('rime',0,931,near*1.18,true)}${use('rime',w,935,near*1.28)}`}
+ `;
 }
 
 // Scale the horizon independently of the two nearby apple trees on a phone.
 function redrawScenery(){
- const w=round(landscape.clientWidth*900/Math.max(1,landscape.clientHeight)),scene=document.body.dataset.story||'rink';
- const key=scene+'/'+w;
+ const w=Math.max(1,round(landscape.clientWidth*900/Math.max(1,landscape.clientHeight))),scene=document.body.dataset.story||'rink';
+ const area=scene==='title'?0:(film?.story.area??theme);
+ const key=scene+'/'+w+'/'+area;
  if(sceneryKey===key)return;
  sceneryKey=key;
- const tall=w<810,title=scene==='title',film=scene==='movie';
- const s=Math.min(1,w/1110),ground=title?(tall?470:551):film?562:710;
+ const tall=w<810,title=scene==='title',movie=scene==='movie';
+ const s=Math.min(1,w/1110),ground=title?(tall?470:551):movie?562:710;
  const use=(name,x,y,k=1,flip=false)=>`<use href="#${name}" transform="translate(${x} ${y}) scale(${flip?-k:k} ${k})"/>`;
  const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
  const horizon=repeat(ceil(w/51)+2,i=>use('fir',i*51-10,391+(i*43)%45,.42+(i*7%11)/21));
@@ -2200,8 +2687,8 @@ function redrawScenery(){
   const [x,y,k]=[[-106,-171,.91],[-40,-128,1],[66,-144,1.07],[112,-196,.8],[3,-201,.78],[-80,-244,.88],[49,-264,.82]][i];
   return use('pippin',x,y,k);
  });
- const near=title||film?Math.min(1.14,w/1340):Math.min(1,w/1020);
- const foot=ground+(title?23:film?15:-52);
+ const near=title||movie?Math.min(1.14,w/1340):Math.min(1,w/1020);
+ const foot=ground+(title?23:movie?15:-52);
  const flurry=repeat(Math.min(95,ceil(w/15)),i=>{
   const x=(i*173.21+32)%w,y=(i*211.33)%900,r=1.9+(i%7)*.47;
   return `<circle cx="${x}" cy="${y}" r="${r}" class="flake" style="animation-delay:-${i*2.75}s;animation-duration:${7+i%7}s" opacity="${.49+.08*(i%5)}"/>`;
@@ -2261,7 +2748,7 @@ function redrawScenery(){
     ${use('pippin',63,-40,.86)}${use('pippin',105,-25,.68)}
   </g>
  </defs>
- <rect width="100%" height="540" fill="url(#sky)"/>
+ ${area?panorama(area,w,tall,movie,near,ground,use,repeat):`<rect width="100%" height="540" fill="url(#sky)"/>
  <circle cx="${w*.78}" cy="175" r="${65*s}" fill="#fff6ce" opacity=".6"/>
  <circle cx="${w*.78}" cy="175" r="${53*s}" fill="#fffbe1"/>
  <g class="cloud">${use('cloudPuff',w*.1,158,1.15*s)}${use('cloudPuff',w*.28,223,.6*s)}${use('cloudPuff',w*.89,211,.96*s)}</g>
@@ -2280,6 +2767,7 @@ function redrawScenery(){
  <path d="M0 ${ground}Q${w*.5} ${ground-108} ${w} ${ground-12}V900H0Z" fill="url(#snowfield)"/>
  ${use('pippinTree',w*.049,foot+36,near)}${use('pippinTree',w*.951,foot+15,near*1.09,true)}
  ${use('hollyBush',0,904,tall?.52:1.18)}${use('hollyBush',w,906,tall?.6:1.35,true)}
+ `}
  <g fill="white">${flurry}</g>
  </svg>`;
 }
@@ -2290,28 +2778,149 @@ const winLines=[
  'One snow angel, four little paw prints.',
  'Biscuit checked. It’s definitely snow.',
  'Pepper would like a turn without the boop.',
- 'Back to the orchard for seconds?'
+ 'The village bells are ringing. Must be lunchtime!',
+ 'The wind knows a shortcut to lunch.',
+ 'Two left feet. Two right feet. One dizzy pig.',
+ 'Biscuit’s ears make excellent sails.',
+ 'Special delivery! Someone ate the stamp.',
+ 'So that’s where the hay went. Check Pepper’s scarf!',
+ 'The bell rang twice. That means two suppers.',
+ 'Biscuit wished for seconds.',
+ 'Pepper saved one wish for dessert.',
+ 'The snowball got a turn to make a wish!',
+ 'Two little noses, one very big sky.',
+ 'That last spin put a curl in the hay.',
+ 'The whole orchard, right down to the last crumb!'
 ];
 function guide(){
  const rows=[
   [winterPigs[0].open[0],'Use arrows or WASD, swipe or tap a tile. Tap your pig for a happy hop.'],
-  [iceTile,'One glide costs one move. Cross blue ice until you reach snow, a tree or a friend.'],
-  [powder,'Snowflake patches stop you. Choose a new direction each time you stop.'],
+  [iceTile,'One glide costs one move. Cross ice until you reach snow, a wall or a friend.'],
+  [powder,'Snowflakes stop you. Pick a new direction each time you stop.'],
   [carrot,'Eat every hay bale and ring on the way. Take the carrot last.'],
-  [snowball,'Nudge a nearby ball. It rolls until snow or an obstacle. Snacks block it too.'],
+  [snowball,'Nudge a ball to roll it. You take its spot. Snacks stop the ball too.'],
   [winterPigs[1].open[0],'Switch for free with Space or a tap. The heart marks the active pig.']
  ];
- modal('help','How to play',rows.map(([,text])=>'<div class="keyline"><canvas></canvas><div>'+text+'</div></div>').join('')+'<div class="keyline">'+meritStar()+'<div>3 stars for the fewest moves, 2 for up to '+allowance+' extra, 1 for any other finish.</div></div><div class="smallnote">Z &nbsp; Undo &nbsp; · &nbsp; R &nbsp; Restart &nbsp; · &nbsp; H &nbsp; Hint</div>'+button('return','Back','gold'));
+ if(level>=6||save.best[5])rows.push([gusts[1],'Arrows turn pigs and balls. Go against the wind to stop just before the arrow.']);
+ if(level>=12||save.best[11])rows.push([starSnow,'Star snow stops a pig or ball once, then turns to ice. Undo brings it back.']);
+ modal('help','How to play',rows.map(([,text])=>'<div class="keyline"><canvas></canvas><div>'+text+'</div></div>').join('')+
+  '<div class="keyline">'+meritStar()+'<div>3 stars for the fewest moves, 2 for up to '+allowance+' extra, 1 for any other finish. All '+starMax+' stars unlock a bonus cartoon!</div></div>'+
+  '<div class="smallnote">Z &nbsp; Undo &nbsp; · &nbsp; R &nbsp; Restart &nbsp; · &nbsp; H &nbsp; Hint</div>'+button('return','Back','gold'));
  content.querySelectorAll('canvas').forEach((c,i)=>put(c,rows[i][0]));$('return').onclick=pauseMenu
 }
 function credits(){
- modal('credits','The Frosty Orchard','<p>Starring Biscuit and Pepper<br>as two very hungry ice skaters</p><div class="tag">Original soundtrack</div><p>Mittens for Two<br><small>Orchard waltz</small></p><p>One More Lap<br><small>Final bow</small></p><p>The Golden Crunch<br><small>Medal ceremony</small></p><div class="smallnote">Instruments from GeneralUser GS by S. Christian Collins. Type set in Lilita One and Fredoka.</div>'+button('return','Back','gold'));
+ const scenes=[...worlds,'Snowpig interlude','Finale','Medal ceremony'];
+ modal('credits','The Frosty Orchard','<p>Starring Biscuit and Pepper<br>as two very hungry ice skaters</p><div class="tag">Original soundtrack</div>'+
+  '<div class="scoreList">'+tunes.map((name,i)=>'<div><small>'+scenes[i]+'</small><br>'+name+'</div>').join('')+'</div>'+
+  '<div class="smallnote">Instruments from GeneralUser GS by S. Christian Collins. Type set in Lilita One and Fredoka.</div>'+button('return','Back','gold'));
  portrait(true);$('return').onclick=pauseMenu
+}
+
+// Props share the 880 × 310 coordinate system used by the two actors.
+const parcel=`<g id="postRing" stroke-linejoin="round" stroke-linecap="round">
+ <g id="wings" fill="#fffff7" stroke="#804c53" stroke-width="5">
+  ${[1,-1].map(k=>`<g transform="scale(${k} 1)">
+   <path d="M23 -9Q85 -78 91 -53Q94 -43 71 -26Q96 -34 85 -17Q80 -9 61 -3Q81 -2 70 9Q48 20 24 13Z"/>
+   <path d="M33 2Q44 -4 59 -18" stroke="#bbdae6" fill="none"/>
+  </g>`).join('')}
+ </g>
+ <circle r="29" fill="none" stroke="#843822" stroke-width="25"/>
+ <circle r="29" fill="none" stroke="#e58120" stroke-width="18"/>
+ <circle cy="-3" r="29" fill="none" stroke="#ffbc2b" stroke-width="13"/>
+ <path d="M-26 -15Q-18 -33 5 -33" stroke-width="7" stroke="#fff388" fill="none"/>
+ <use href="#palHeart" transform="translate(25 23) scale(.43)"/>
+</g>`;
+const wish=`<g id="thought" fill="#fff9de" stroke="#635280" stroke-width="6" stroke-linecap="round">
+ <circle cx="-91" cy="82" r="8"/><circle cx="-63" cy="65" r="14"/>
+ <path d="M-104 -5C-117 -33 -90 -68 -54 -61C-43 -93 20 -94 42 -62C84 -72 116 -45 102 -10C137 20 99 69 61 56Q14 86 -12 59Q-60 76 -76 49C-123 53 -141 13 -104 -5Z"/>
+ <use href="#palCarrot" transform="translate(-9 9) rotate(55) scale(1.45)"/>
+ <use href="#glint" transform="translate(-74 -12)"/><use href="#glint" transform="translate(73 12)"/>
+</g>`;
+const starsInSky=[[104,42],[70,61],[-66,61],[-113,32],[-104,-11],[-69,-32],[-26,-46],[-1,-62],[27,-55],[51,-49],[85,-22],[104,11],[104,42]];
+const greatPig=`<g id="skyPig" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M${starsInSky.join(' ')}Z" fill="#404ca7" fill-opacity=".92" stroke="#bafffb" stroke-width="4"/>
+ <g stroke="#bafffb" stroke-width="4" fill="#504ea7">
+  <path d="M-28 -41Q-42 -75 -8 -68Q21 -52 0 -34Q-20 -17 -28 -41"/>
+  <path d="M-77 54L-75 71L-42 71L-37 58M32 57L34 71L62 71L63 60"/>
+  <path d="M38 21Q51 33 61 21Q72 31 82 20M98 12L122 6M98 22L124 26M32 11L6 5M32 20L9 24" fill="none"/>
+ </g>
+ <path d="M-34 -28Q-36 53 101 36L95 51Q-38 77 -53 -20Z" fill="#52e7d6" stroke="#d6ffff" stroke-width="3"/>
+ ${starsInSky.slice(0,-1).map(([x,y])=>`<use href="#iceStar" transform="translate(${x} ${y}) scale(.33)"/>`).join('')}
+ <g id="starEyes" fill="#fff6b2"><circle cx="30" cy="-3" r="8"/><circle cx="84" cy="-3" r="8"/></g>
+ <use href="#palHeart" transform="translate(59 10) scale(.26)"/>
+ <g id="skyVoice" stroke="#fdf8c9" stroke-width="6">
+  <path d="M140 4l27 -6M142 20l20 3M141 33l24 14"/>
+ </g>
+</g>`;
+const basket=`<g id="hamper">
+ <ellipse cy="6" rx="89" ry="16" fill="#364187" opacity=".26"/>
+ <path d="M-53 -55C-52 -159 51 -159 53 -55" stroke="#8a452c" stroke-width="14" fill="none"/>
+ <path d="M-53 -55C-52 -159 51 -159 53 -55" stroke="#dc8d39" stroke-width="6" fill="none"/>
+ <g id="seconds">
+  ${[[-37,-26],[-14,-14],[18,21],[41,32],[11,4]].map(([x,r],j)=>`<use href="#palCarrot" transform="translate(${x} ${-84-j%2*19}) rotate(${r}) scale(1.07)"/>`).join('')}
+ </g>
+ <path d="M-74 -72L-61 -6Q-12 6 61 -5L74 -72Z" fill="#dd8b36" stroke="#783627" stroke-width="6"/>
+ <path d="M-65 -41H66M-62 -20H63M-41 -66L-36 -4M40 -66L36 -4M0 -65V-3" stroke="#a55b28" stroke-width="6"/>
+ <path d="M-79 -70Q-48 -92 8 -73Q53 -59 78 -77L75 -59Q60 -42 6 -54Q-53 -70 -76 -53Z" fill="#ffd573" stroke="#884326" stroke-width="5"/>
+ <path d="M-46 -85Q-16 -86 19 -75L-12 -33Z" fill="#ed3d53" stroke="#7f2f3f" stroke-width="5"/>
+ <path d="M-30 -78L-13 -47M-3 -76L-24 -62" fill="none" stroke="#fffbd5" stroke-width="6"/>
+</g>`;
+function props(which){
+ switch(which){
+  case 2:
+   $('nearProps').innerHTML=parcel+'<use id="reply" href="#palHeart"/>';
+   break;
+  case 3:
+   $('farProps').innerHTML=wish+`<g id="shooting"><path d="M-165 -39L-1 0L-161 -24Z" fill="#fffce0" opacity=".6"/><use href="#glint" transform="scale(1.7)"/></g>`;
+   break;
+  case 4:
+   $('farProps').innerHTML=greatPig;
+   break;
+  case 5:
+   $('farProps').innerHTML=basket;
+   $('nearProps').innerHTML=`<defs>
+    <clipPath id="rootHalf"><rect x="-60" y="0" width="120" height="65"/></clipPath>
+    <clipPath id="leafHalf"><rect x="-60" y="-70" width="120" height="71"/></clipPath>
+   </defs>
+   <g id="tipHalf"><use href="#palCarrot" clip-path="url(#rootHalf)"/></g>
+   <g id="topHalf"><use href="#palCarrot" clip-path="url(#leafHalf)"/></g>
+   <use id="sharing" href="#palHeart"/>`;
+   break;
+ }
+}
+function poseProp(id,x,y,scale=1,r=0){
+ $(id).setAttribute('transform',`translate(${x} ${y}) rotate(${r}) scale(${scale})`)
+}
+function animateProps(which,e,p,hop){
+ const wave=reduce.matches?0:sin(e*.005);
+ if(which===2){
+  const toss=p(1770,1850),up=hop(1770,1850),eat=p(3510,320);
+  poseProp('postRing',652-toss*338+12*eat,-45+213*toss-162*up+18*eat+wave*6,(.87+.35*up)*(1-eat),-16*wave);
+  $('wings').setAttribute('transform',`scale(1 ${reduce.matches?1:.88+sin(e*.024)*.28})`);
+  const mail=p(9360,1000);
+  poseProp('reply',334+255*mail,163-191*hop(9360,1000)-164*mail,p(9260,220)*.79*(1-p(11040,310)),wave*13);
+ }else if(which===3){
+  const shoot=p(0,1380);
+  poseProp('shooting',65+733*shoot,-198+167*shoot,(1-p(990,390))*p(0,140));
+  poseProp('thought',421,-80+wave*5,p(4240,490)*(1-p(6010,370)),wave*3);
+ }else if(which===4){
+  poseProp('skyPig',453,-102+wave*9,(1.34+.08*hop(8400,640))*p(7900,710),wave*2);
+  $('skyVoice').setAttribute('opacity',e>=8890&&e<9930?1:0);
+  $('starEyes').setAttribute('transform',`scale(1 ${1-.95*hop(9200,230)})`);
+ }else if(which===5){
+  const split=p(4550,400),chew=p(5040,650),pop=p(6790,1040);
+  const shrink=1.66*(1-chew),width=52*split+82*chew;
+  poseProp('tipHalf',428-width,191-33*hop(4500,810),shrink,90-21*split);
+  poseProp('topHalf',428+width,191-42*hop(4500,810),shrink,90+17*split);
+  poseProp('hamper',440,254-28*hop(6750,990),pop);
+  $('seconds').setAttribute('transform',`scale(1 ${p(9460,520)+.12*hop(9780,510)})`);
+  poseProp('sharing',440,56-88*p(12420,1650)+wave*7,1.16*p(12420,480),wave*8);
+ }
 }
 
 // One clock controls the lines, skating, props and sound. A skip has no timers to cancel.
 const shorts=[
- {name:'Emergency Stop',end:9850,beats:[
+ {name:'Emergency Stop',area:0,end:9850,beats:[
   [0,0,'Pepper! I learned to skate!','talk','beam'],
   [2160,1,'Did you learn to stop?','surprise','talk'],
   [4160,0,'I was hoping you knew.','talk','surprise'],
@@ -2319,7 +2928,7 @@ const shorts=[
   [7100,-1,'','beam','squint','bop'],
   [7670,0,'Oh! You do!','talk','stare']
  ]},
- {name:'A Runny Nose',end:11700,beats:[
+ {name:'A Runny Nose',area:0,track:3,end:11700,beats:[
   [0,1,'Meet our snowpig!','beam','talk'],
   [2410,0,'What a lovely… nose.','talk','beam'],
   [4530,-1,'','surprise','squint','swish'],
@@ -2328,13 +2937,49 @@ const shorts=[
   [8180,0,'It was running.','talk','stare'],
   [9750,0,'I caught it.','beam','squint','cheer']
  ]},
- {name:'Pairs Skating',end:11700,beats:[
-  [0,1,'Eighteen stars!','beam','talk','stars'],
-  [2000,1,'And two gold medals!','surprise','beam','cheer'],
-  [4160,0,'They look like ring treats.','talk','stare'],
+ {name:'Air Mail',area:1,end:11350,beats:[
+  [0,1,'I sent you a ring by air mail.','surprise','talk'],
+  [1820,-1,'','surprise','beam','gust'],
+  [3760,-1,'','beam','squint','crunch'],
+  [4260,1,'Did it arrive?','beam','talk'],
+  [5950,0,'Mmm-hmm.','beam','surprise'],
+  [7370,1,'Any reply?','stare','talk'],
+  [9140,0,'Send more mail.','talk','beam','cheer']
+ ]},
+ {name:'Make a Wish',area:2,end:12000,beats:[
+  [0,1,'A shooting star!','surprise','talk','star'],
+  [1940,1,'Make a wish. Don’t say it!','squint','talk'],
+  [4320,-1,'','beam','surprise','dream'],
+  [6180,1,'You wished for a carrot.','surprise','talk'],
+  [8360,0,'How did you hear that?!','talk','stare'],
+  [10200,1,'You chew out loud.','beam','talk','crunch']
+ ]},
+ {name:'The Sky’s Scarf',area:2,end:12700,beats:[
+  [0,1,'Look! A scarf for the sky!','surprise','talk'],
+  [2260,0,'It’s HUGE!','talk','beam'],
+  [3940,1,'Imagine knitting it.','stare','talk'],
+  [6100,0,'Imagine the guinea pig.','talk','surprise'],
+  [8190,-1,'','surprise','surprise','sky'],
+  [10260,1,'I think it heard you.','beam','talk']
+ ]},
+ {name:'Half for You',area:2,track:4,end:15900,beats:[
+  [0,0,'I saved my last carrot for you.','talk','surprise'],
+  [2760,1,'Then you get half!','beam','talk'],
+  [4720,-1,'','surprise','surprise','snap'],
+  [5480,-1,'','beam','beam','crunch'],
+  [6330,1,'Biscuit?','beam','talk'],
+  [7530,1,'What’s in that basket?','stare','talk'],
+  [9830,0,'My other last carrots.','talk','surprise','cheer'],
+  [12500,-1,'','beam','beam','end']
+ ]},
+ {name:'Pairs Skating',area:2,track:5,end:13450,beats:[
+  [0,1,'Fifty-four stars!','beam','talk','stars'],
+  [2060,1,'And two gold medals!','surprise','beam','cheer'],
+  [4210,0,'They look like ring treats.','talk','stare'],
   [6540,-1,'','beam','beam','crunch'],
   [7370,1,'They were.','stare','talk'],
-  [9160,0,'Can we enter again?','talk','beam','stars']
+  [9020,0,'Can we enter again?','talk','beam'],
+  [10720,-1,'','beam','beam','perfect']
  ]}
 ];
 const snowPig=`<g transform="translate(446 208)" stroke="#496298" stroke-width="5">
@@ -2351,13 +2996,14 @@ const snowPig=`<g transform="translate(446 208)" stroke="#496298" stroke-width="
  <ellipse cx="22" cy="-51" rx="12" ry="6" stroke="none" fill="#ffa1a9"/>
  </g>`;
 function stageScene(which){
+ props(which);
  film.shadows=$('friends').querySelectorAll(':scope > ellipse');
  if(which===1){
   $('farProps').innerHTML=snowPig;
   $('nearProps').innerHTML='<use id="nose" href="#palCarrot"/>';
  }
- if(which===2){
-  $('farProps').innerHTML=Array.from({length:18},(_,j)=>`<use href="#glint" class="prizeSpark" transform="translate(${20+j*49} 32)"/>`).join('');
+ if(which===6){
+  $('farProps').innerHTML=Array.from({length:54},(_,j)=>`<use href="#glint" class="prizeSpark" transform="translate(${20+j*49} 32)"/>`).join('');
   $('nearProps').innerHTML=[0,1].map(i=>`<g id="medal${i}" stroke-linejoin="round"><path d="M-24 -67L0 -15L24 -67" fill="none" stroke="#db3150" stroke-width="12"/><circle r="28" stroke="#7b3f20" stroke-width="21" fill="none"/><circle r="28" stroke="#ffb321" stroke-width="14" fill="none"/><path d="M-24 -11Q-12 -33 8 -27" fill="none" stroke="#ffef85" stroke-width="7" stroke-linecap="round"/></g>`).join('');
  }
 }
@@ -2367,7 +3013,7 @@ function cue([at,who,text,a,b,sfx]){
  if(who>=0){
   $('speaker').textContent=names[who];$('line').textContent=text;$('dialogue').dataset.cast=who;
   $('dialogue').classList.remove('fresh');void $('dialogue').offsetWidth;$('dialogue').classList.add('fresh');
-  soundFX('pet');
+  if(mixer&&!save.muted&&save.fx)wheek(.025,who);
  }
  $('biscuit').setAttribute('class',a);$('pepper').setAttribute('class',b);
  if(sfx==='swish')iceSound('skate',810);
@@ -2375,6 +3021,20 @@ function cue([at,who,text,a,b,sfx]){
  if(sfx==='crunch')soundFX('ring');
  if(sfx==='cheer')soundFX('hint');
  if(sfx==='stars')awardChimes(3);
+ if(sfx==='star'||sfx==='dream')iceSound('star');
+ if(sfx==='gust')iceSound('wind');
+ if(sfx==='snap')soundFX('hay');
+ if(sfx==='sky'){
+  iceSound('star');
+  if(mixer&&!save.muted&&save.fx){wheek(.78);wheek(1.02,1)}
+ }
+ if(sfx==='end'||sfx==='perfect'){
+  const perfect=sfx==='perfect';
+  $('endCard').innerHTML='<div class="salute">'+(perfect?meritStar()+'54 stars!'+meritStar():'The End')+'</div>'+
+   '<div class="signoff">'+(perfect?'Perfect pairs!':'Until the next picnic!')+'</div>';
+  $('endCard').hidden=false;
+  if(perfect)awardChimes(3);else soundFX('hint')
+ }
 }
 function runFilm(t){
  if(!document.hidden)film.elapsed+=Math.max(0,Math.min(t-film.last,120));
@@ -2382,7 +3042,7 @@ function runFilm(t){
  const {elapsed:e,story,which}=film;
  if(e>=story.end){finishFilm();return}
  while(film.next<story.beats.length&&story.beats[film.next][0]<=e)cue(story.beats[film.next++]);
- const p=(at,n)=>reduce.matches?+(e>=at):float01((e-at)/n);
+ const p=(at,n)=>reduce.matches?+(e>=at+n/2):float01((e-at)/n);
  const hop=(at,n)=>reduce.matches?0:sin(pi*p(at,n));
  for(const [i,id] of ['biscuit','pepper'].entries()){
   const talk=i===film.who?hop(film.beat,350):0;
@@ -2393,6 +3053,22 @@ function runFilm(t){
   }else if(which===1){
    x=-84+(i?0:75*hop(4500,1550));r+=i?0:12*hop(4500,1520);
    if(!i&&e>=5340&&e<6150&&!reduce.matches)y+=4*sin(e*.044);
+  }else if(which===2){
+   const lunge=hop(2950,1220);
+   x=-48+(i?0:24*lunge);
+   y-=(i?hop(1610,520):lunge)*31;
+   r+=i?6*hop(1470,640):-8*lunge;
+   if(!i&&e>3760&&e<4650&&!reduce.matches)y+=4*sin(e*.048);
+  }else if(which===3||which===4){
+   const tilt=which===3?p(3620,550)*(1-p(6020,390)):p(7200,1260);
+   r-=(i?8:9)*tilt;
+   if(which===3&&!i&&e>=4570&&e<6140&&!reduce.matches)y+=4*sin(e*.04);
+   if(which===4)y-=27*hop(8900+i*90,590);
+  }else if(which===5){
+   x=-51-29*p(6610,980);
+   if(!reduce.matches&&e>5540&&e<6310)y+=sin(e*.04)*4;
+   y-=32*hop(9330+210*i,710)+51*hop(12410+140*i,760);
+   r+=6*hop(4650,790)-5*hop(9490,690);
   }else{
    y-=(hop(115+i*130,600)+hop(840+i*130,630)+hop(6660,380))*42;
    if(!reduce.matches)r+=sin(e*.004)*2.2;
@@ -2403,29 +3079,44 @@ function runFilm(t){
   film.shadows[i].setAttribute('transform',`translate(${x*(i?-1:1.1)} 0)`);
   $(id).setAttribute('transform',`translate(${x} ${y}) rotate(${r} 170 210)`);
  }
+ animateProps(which,e,p,hop);
  if(which===1){
   const chomp=p(4940,430);
   $('nose').setAttribute('transform',`translate(${413-66*chomp} ${155+21*chomp}) rotate(73) scale(${.66*(1-chomp)})`);
  }
- if(which===2){
+ if(which===6){
   let n=0;
   for(const star of $('farProps').children){
-   const a=n++*.8;
-   star.setAttribute('transform',`translate(${22+48*n-48} ${18+Math.abs(cos(a))*43+(reduce.matches?0:sin(e*.005+a)*9)}) rotate(${reduce.matches?0:sin(e*.003+a)*18}) scale(.83)`);
+   const row=floor(n/18),j=n%18,a=n++*.8;
+   const x=33+47*j+(row%2)*12;
+   const y=41-row*41-70*sin(j*pi/17)+(reduce.matches?0:sin(e*.005+a)*8);
+   const size=(.64+.17*row)*p(14*n,400)*(1-p(10440,440));
+   star.setAttribute('transform',`translate(${x} ${y}) rotate(${reduce.matches?0:sin(e*.003+a)*18}) scale(${size})`);
   }
  }
 }
 
 const info={
  id:'orchard',name:'The Frosty Orchard',saveKey:'wheek-orchard-v1',
- worlds:['The Frosty Orchard'],pigs:winterPigs,singleSwipe:true,intros:{5:0},pending:'orchardEnding',
+ worlds:['Pippin Pond','Lantern Village','Aurora Ridge'],pigs:winterPigs,singleSwipe:true,
+ intros:{5:0,7:1,10:2,13:3,16:4},pending:'orchardEnding',
  faceStart:s=>s.p%W>W/2?-1:1,
- upgrade(){}
+ upgrade(data){
+  if(data.edition===18)return;
+  // The six-stage preview ended with the snowpig. Keep its gallery entry
+  // and the first six scores, but reserve the medal ceremony for 54 stars.
+  const completed=data.best[5]>0 && !data.moves.length && data.stage===5;
+  if(completed)data.stage=6;
+  data.reached=(data.reached||data.shortsSeen||0)&3;
+  data.shortsSeen=data.reached;
+  data.orchardEnding=false;data.celebrated=false;data.bonusPending=false;
+  data.edition=18;
+ }
 };
 
 registerWorld({
  ...info,levels,shorts,winLines,tunes,
- sources:["orchard/mittens.mp3","orchard/lap.mp3","orchard/crunch.mp3"],routes:["10123","12333030","103321203","123030110232","4321230301430140","40332210403101214230"],
+ sources:["orchard/mittens.mp3","orchard/bell.mp3","orchard/sky.mp3","orchard/lap.mp3","orchard/half.mp3","orchard/crunch.mp3"],routes:["10123","12333030","103321203","123030110232","4321230301430140","40332210403101214230","1323030120","1032121030322","112323303031223","2230301111210103","0104013231014321210","10322121401041010142323","21032323230301","10122310323032322","111123033231011123","031014212330101241212","3210132101012232300030","42123241400303232210430103210"],
  parseLevel,transition,keyOf,move,walk,stepGame,tip,cacheRoute,getHint,
  makeIsland,renderBoard,redrawScenery,guide,credits,stageScene,runFilm,currentSong
 });

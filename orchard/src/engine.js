@@ -1,52 +1,76 @@
 'use strict';
-// Snow (.) grips the paws. Ice (~) carries them to the next foothold.
-// A snack lies on ice. The carrot and everyone's starting spots are snow.
+// Each pig and the ball start on firm snow. Snacks lie on ice.
+// A gust bends a glide, or stops you one tile short if you're facing into it.
+// Star snow grips once and leaves ice. Its bit is shared by both pigs and the ball.
+const arrows='^>v<';
 function parseLevel([title,tip,...rows]){
  const raw=rows.join('');
- if(rows.length!==H||rows.some(r=>r.length!==W)||/[^.#~*pqoCh]/.test(raw))throw Error('Bad map: '+title);
+ if(rows.length!==H||rows.some(r=>r.length!==W)||/[^.#~*pqoChs^>v<]/.test(raw))throw Error('Bad map: '+title);
  const cells=Array.from({length:N},(_,i)=>i);
- const snacks=cells.filter(i=>'ho'.includes(raw[i]));
- const food=new Int32Array(N);
+ const snacks=cells.filter(i=>'ho'.includes(raw[i])),stars=cells.filter(i=>raw[i]==='s');
+ const food=new Int32Array(N),snow=new Int32Array(N);
  snacks.forEach((i,n)=>food[i]=1<<n);
- const ice=cells.map(i=>'~oh'.includes(raw[i]));
+ stars.forEach((i,n)=>snow[i]=1<<n);
+ const wind=cells.map(i=>arrows.indexOf(raw[i]));
+ const ice=cells.map(i=>'~ohs'.includes(raw[i])||wind[i]>=0);
  const step=cells.map(i=>DX.map((x,d)=>{
   const u=i%W+x,v=Math.floor(i/W)+DY[d],j=u+v*W;
   return u<0||u>=W||v<0||v>=H||raw[j]==='#'?-1:j;
  }));
+ // Check the longest possible glide with every star already spent.
+ for(const i of cells)if(wind[i]>=0){
+  const seen=new Set();
+  for(let j=i,d=wind[i];j>=0&&ice[j];j=step[j][d]){
+   if(wind[j]===(d+2)%4)break;
+   if(wind[j]>=0)d=wind[j];
+   if(seen.has(j*4+d))throw Error('Wind loop: '+title);
+   seen.add(j*4+d);
+  }
+ }
  const p=raw.indexOf('p'),q=raw.indexOf('q'),goal=raw.indexOf('C'),ball=raw.indexOf('*');
- if(p<0||goal<0||snacks.length>20||'pqC*'.split('').some(c=>raw.indexOf(c)!==raw.lastIndexOf(c)))throw Error('Bad pieces: '+title);
- return {title,tip,raw,step,ice,food,snacks,goal,total:(1<<snacks.length)-1,start:{p,q,ball,turn:0,ate:0}};
+ if(p<0||goal<0||snacks.length+stars.length>20||'pqC*'.split('').some(c=>raw.indexOf(c)!==raw.lastIndexOf(c)))throw Error('Bad pieces: '+title);
+ return {title,tip,raw,step,ice,food,snacks,stars,snow,wind,goal,total:(1<<snacks.length)-1,start:{p,q,ball,turn:0,ate:0,spent:0}};
 }
 function buddy(s){return s.turn?s.p:s.q}
-function glide(l,s,d,trail){
+function direction(a,b){return b===a-W?0:b===a+1?1:b===a+W?2:3}
+function glide(l,s,d,trail,rolling){
  const other=buddy(s),from=active(s);
- let at=from,ball=s.ball,ate=s.ate;
+ let at=from,ball=s.ball,ate=s.ate,spent=s.spent,pushing=false;
  for(;;){
   const to=l.step[at][d];
-  if(to<0||to===other)break;
-  if(to===ball){
-   // Bumping into a ball ends a glide. Only a fresh nudge sends it off.
+  if(to<0||to===other||l.wind[to]===(d+2)%4)break;
+  if(!pushing&&to===ball){
+   // An approaching pig stops at the ball. A fresh nudge rolls it.
    if(at!==from)break;
-   for(;;){
-    const end=l.step[ball][d];
-    if(end<0||end===other||end===l.goal||(l.food[end]&~ate))break;
-    ball=end;if(!l.ice[end])break;
-   }
-   if(ball===to)return null;
+   if(trail)trail.push(to);
+   pushing=true;at=to;continue;
   }
-  at=to;ate|=l.food[to];
-  if(trail)trail.push(to);
-  if(!l.ice[at]||at===s.ball)break;
+  if(pushing){
+   if(to===l.goal||to===from||(l.food[to]&~ate))break;
+   if(rolling)rolling.push(to);
+  }else{
+   ate|=l.food[to];
+   if(trail)trail.push(to);
+  }
+  at=to;
+  if(!l.ice[at])break;
+  if(l.snow[at]&~spent){spent|=l.snow[at];break}
+  if(l.wind[at]>=0)d=l.wind[at];
+ }
+ if(pushing){
+  if(ball===at)return null;
+  ball=at;at=s.ball;
  }
  if(at===from)return null;
- return {p:s.turn?s.p:at,q:s.turn?at:s.q,turn:s.turn,ball,ate};
+ return {p:s.turn?s.p:at,q:s.turn?at:s.q,turn:s.turn,ball,ate,spent};
 }
 function transition(l,s,d){
  if(d===4)return s.q<0?null:{...s,turn:1-s.turn};
  return glide(l,s,d);
 }
 function keyOf(l,s,turn=s.turn){
- return (((s.p*(N+1)+s.q+1)*(N+1)+s.ball+1)*(l.total+1)+s.ate)*2+turn;
+ const positions=(s.p*(N+1)+s.q+1)*(N+1)+s.ball+1;
+ return ((positions*(1<<l.stars.length)+s.spent)*(l.total+1)+s.ate)*2+turn;
 }
 // One edge per paid move. Either pig can take that move at no extra cost.
 // Break ties locally by trying the active pig first.
@@ -80,7 +104,8 @@ function* search(l,start){
 // Tapping an ice square includes gliding across it. Never push a snowball
 // or switch pigs as a side effect of auto-walking.
 function pathTo(l,s,target,stop=false){
- const seen=new Set([active(s)]),queue=[[s,[]]];
+ const location=u=>u.spent*N+active(u);
+ const seen=new Set([location(s)]),queue=[[s,[]]];
  for(let j=0;j<queue.length;j++){
   const [state,path]=queue[j];
   for(let d=0;d<4;d++){
@@ -88,7 +113,8 @@ function pathTo(l,s,target,stop=false){
    if(!next||state.ball!==next.ball)continue;
    const at=active(next);
    if(stop?at===target:trail.includes(target))return [...path,d];
-   if(!seen.has(at)&&!finished(l,next)){seen.add(at);queue.push([next,[...path,d]])}
+   const pos=location(next);
+   if(!seen.has(pos)&&!finished(l,next)){seen.add(pos);queue.push([next,[...path,d]])}
   }
  }
  return null;

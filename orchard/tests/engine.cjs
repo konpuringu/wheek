@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {parseLevel, levels, glide, transition, active, buddy, keyOf, finished, solve, pathTo} =
+const {parseLevel, levels, direction, glide, transition, active, buddy, keyOf, finished, solve, pathTo} =
   require('../tools/game.cjs');
 
 const lane = row => parseLevel(['Practice','',row,'#########','C########', ...Array(3).fill('#########')]);
@@ -31,19 +31,40 @@ assert.equal(transition(line,line.start,1).p,2);
 assert.equal(transition(line,{...line.start,p:2},1),null);
 assert.equal(transition(line,{...line.start,turn:1},1).q,7);
 
+// Follow a bend in the same move, even when the rider is a snowball.
+const bend=parseLevel(['Bend','','p~>~~v~~~','~~~~~h~~~','~~~~~.~~~','~~~~~C~~~','~~~s~~~~~','~~~o~~~~~']);
+const curve=[];
+assert.equal(glide(bend,bend.start,1,curve).p,23);
+assert.deepEqual(curve,[1,2,3,4,5,14,23]);
+assert.equal(transition(bend,{...bend.start,p:23},0).p,14);
+assert.equal(transition(bend,{...bend.start,p:14},0),null);
+const rollPath=[];
+const rolled=glide(bend,{...bend.start,p:2,ball:3,ate:1},1,[],rollPath);
+assert.deepEqual(rollPath,[4,5,14,23]);
+assert.equal(rolled.ball,23);
+const crystal=transition(bend,{...bend.start,p:30},2);
+assert.equal(crystal.p,39);
+assert.equal(crystal.spent,1);
+assert.equal(transition(bend,{...crystal,p:30},2).p,48);
+assert.equal(bend.start.spent,0);
+const opened=transition(bend,{...bend.start,p:21,ball:30},2);
+assert.equal(opened.spent,1);
+assert.equal(opened.ball,39);
+assert.throws(()=>parseLevel(['Loop','','p~~~>~v~~','~~~~~~h~~','~~~~^~<~~','~~~~~C~~~','~~~~~~~~~','~~~~~~~~~']),/Wind loop/);
+
 // After every possible finish the other pig must be able to skate over
 // to the carrot. Keep both the winner and the snowball in place.
 function canShare(l, winner) {
   if (winner.q<0) return true;
   const other = transition(l,winner,4);
-  const queue = [other], seen = new Set([active(other)]);
+  const queue = [other], seen = new Set([keyOf(l,other)]);
   for (const s of queue) {
     if (l.step[active(s)].includes(l.goal)) return true;
     for (let d=0; d<4; d++) {
       const t = transition(l,s,d);
-      if (!t || t.ball!==s.ball || seen.has(active(t))) continue;
+      if (!t || t.ball!==s.ball || seen.has(keyOf(l,t))) continue;
       queue.push(t);
-      seen.add(active(t));
+      seen.add(keyOf(l,t));
     }
   }
   return false;
@@ -51,7 +72,7 @@ function canShare(l, winner) {
 
 // Enumerate the entire graph independently of the hint search. Each node
 // records the actions shared by ALL shortest routes to that position.
-const BALL=1, BRAKE=2, BISCUIT=4, PEPPER=8;
+const BALL=1, BRAKE=2, BISCUIT=4, PEPPER=8, TURN=16, REUSE=32, ROLL_TURN=64, HEADWIND=128;
 function verify(data, target) {
   const l=parseLevel(data);
   const route=Array.from(solve(data),Number);
@@ -64,7 +85,7 @@ function verify(data, target) {
   const key=s=>keyOf(l,s,0)+Number(finished(l,s));
   const ids=new Map([[key(l.start),0]]);
   const goals=[], positions=new Set();
-  let fewest=Infinity, used=15;
+  let fewest=Infinity, used=255;
   for (let j=0; j<states.length; j++) {
     const s=states[j];
     const waiting=buddy(s)===l.goal && s.ate===l.total;
@@ -79,12 +100,25 @@ function verify(data, target) {
     }
     for (const piece of (s.q<0||waiting ? [s] : [s,transition(l,s,4)])) {
       for (let d=0; d<4; d++) {
-        const t=transition(l,piece,d);
+        const path=[], ball=[];
+        const t=glide(l,piece,d,path,ball);
         if (!t) continue;
         const at=active(t);
         let flags=required[j] | (t.turn?PEPPER:BISCUIT);
         if (piece.ball!==t.ball) flags|=BALL;
-        else if (t.q>=0 && l.ice[at] && l.step[at][d]===buddy(t)) flags|=BRAKE;
+        let dir=d, from=active(piece);
+        for(const i of (ball.length?path.concat(ball):path)) {
+          const heading=direction(from,i);
+          if (heading!==dir) flags|=TURN|(ball.length?ROLL_TURN:0);
+          if (from!==active(piece) && l.snow[from]&piece.spent) flags|=REUSE;
+          dir=heading;
+          from=i;
+        }
+        if (!ball.length && l.ice[at] && t.spent===piece.spent) {
+          const ahead=l.step[at][dir];
+          if(t.q>=0 && ahead===buddy(t)) flags|=BRAKE;
+          if(l.wind[ahead]===(dir+2)%4) flags|=HEADWIND;
+        }
         const k=key(t);
         let dest=ids.get(k);
         if (dest===undefined) {
@@ -100,12 +134,15 @@ function verify(data, target) {
     }
   }
   assert.equal(fewest,target);
-  assert.equal(used,BISCUIT | (l.start.ball<0?0:BALL) | (l.start.q<0?0:PEPPER|BRAKE));
+  const expected=BISCUIT | (l.start.ball<0?0:BALL) | (l.start.q<0?0:PEPPER|BRAKE)
+    | (l.wind.some(d=>d>=0)?TURN:0) | (l.stars.length?REUSE:0)
+    | (l.title==='Snowball Post'?ROLL_TURN:0) | (l.title==='Headwinds'?HEADWIND:0);
+  assert.equal(used&expected,expected,l.title+' has a shortcut');
   const solvable=new Set(goals);
   for (const i of solvable) for (const j of edges[i]) solvable.add(j);
   assert.equal(solvable.size,states.length,l.title+' has a dead end');
   console.log(l.title, fewest+' moves,', states.length+' solvable positions,', positions.size+' finishes');
 }
-const targets=[5,8,9,12,13,17];
+const targets=[5,8,9,12,13,17, 10,13,15,16,17,20, 14,17,18,19,22,25];
 assert.equal(levels.length,targets.length);
 levels.forEach((data,n)=>verify(data,targets[n]));

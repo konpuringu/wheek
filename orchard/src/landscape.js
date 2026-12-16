@@ -1,11 +1,12 @@
 // Scale the horizon independently of the two nearby apple trees on a phone.
 function redrawScenery(){
- const w=round(landscape.clientWidth*900/Math.max(1,landscape.clientHeight)),scene=document.body.dataset.story||'rink';
- const key=scene+'/'+w;
+ const w=Math.max(1,round(landscape.clientWidth*900/Math.max(1,landscape.clientHeight))),scene=document.body.dataset.story||'rink';
+ const area=scene==='title'?0:(film?.story.area??theme);
+ const key=scene+'/'+w+'/'+area;
  if(sceneryKey===key)return;
  sceneryKey=key;
- const tall=w<810,title=scene==='title',film=scene==='movie';
- const s=Math.min(1,w/1110),ground=title?(tall?470:551):film?562:710;
+ const tall=w<810,title=scene==='title',movie=scene==='movie';
+ const s=Math.min(1,w/1110),ground=title?(tall?470:551):movie?562:710;
  const use=(name,x,y,k=1,flip=false)=>`<use href="#${name}" transform="translate(${x} ${y}) scale(${flip?-k:k} ${k})"/>`;
  const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
  const horizon=repeat(ceil(w/51)+2,i=>use('fir',i*51-10,391+(i*43)%45,.42+(i*7%11)/21));
@@ -24,8 +25,8 @@ function redrawScenery(){
   const [x,y,k]=[[-106,-171,.91],[-40,-128,1],[66,-144,1.07],[112,-196,.8],[3,-201,.78],[-80,-244,.88],[49,-264,.82]][i];
   return use('pippin',x,y,k);
  });
- const near=title||film?Math.min(1.14,w/1340):Math.min(1,w/1020);
- const foot=ground+(title?23:film?15:-52);
+ const near=title||movie?Math.min(1.14,w/1340):Math.min(1,w/1020);
+ const foot=ground+(title?23:movie?15:-52);
  const flurry=repeat(Math.min(95,ceil(w/15)),i=>{
   const x=(i*173.21+32)%w,y=(i*211.33)%900,r=1.9+(i%7)*.47;
   return `<circle cx="${x}" cy="${y}" r="${r}" class="flake" style="animation-delay:-${i*2.75}s;animation-duration:${7+i%7}s" opacity="${.49+.08*(i%5)}"/>`;
@@ -85,7 +86,7 @@ function redrawScenery(){
     ${use('pippin',63,-40,.86)}${use('pippin',105,-25,.68)}
   </g>
  </defs>
- <rect width="100%" height="540" fill="url(#sky)"/>
+ ${area?panorama(area,w,tall,movie,near,ground,use,repeat):`<rect width="100%" height="540" fill="url(#sky)"/>
  <circle cx="${w*.78}" cy="175" r="${65*s}" fill="#fff6ce" opacity=".6"/>
  <circle cx="${w*.78}" cy="175" r="${53*s}" fill="#fffbe1"/>
  <g class="cloud">${use('cloudPuff',w*.1,158,1.15*s)}${use('cloudPuff',w*.28,223,.6*s)}${use('cloudPuff',w*.89,211,.96*s)}</g>
@@ -104,6 +105,7 @@ function redrawScenery(){
  <path d="M0 ${ground}Q${w*.5} ${ground-108} ${w} ${ground-12}V900H0Z" fill="url(#snowfield)"/>
  ${use('pippinTree',w*.049,foot+36,near)}${use('pippinTree',w*.951,foot+15,near*1.09,true)}
  ${use('hollyBush',0,904,tall?.52:1.18)}${use('hollyBush',w,906,tall?.6:1.35,true)}
+ `}
  <g fill="white">${flurry}</g>
  </svg>`;
 }
