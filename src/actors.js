@@ -40,18 +40,19 @@ function showRoute(t){
  const markers=[];
  for(let d of hintPath){
   let next=transition(l,st,d);if(!next)break;
-  let [x,y]=xy(active(st)),[u,v]=xy(d===4?active(next):l.step[active(st)][d]);
+  let [x,y]=xy(active(st)),[u,v]=xy(d===4||l.ice?active(next):l.step[active(st)][d]);
   if(!swap){
-   for(let m=0;m<4;m++){
-    let r=(m+t/560%1)/4,c=x+20+(u-x)*r,b=y+20+(v-y)*r;
-    if(first&&r<.45)continue;
+   const count=4*Math.max(1,(Math.abs(u-x)+Math.abs(v-y))/tile);
+   for(let m=0;m<count;m++){
+    let r=(m+(reduce.matches?0:t/560%1))/count,c=x+20+(u-x)*r,b=y+20+(v-y)*r;
+    if(first&&m<2)continue;
     oval(c-2,b-2,5,5,'#82512b');oval(c-1,b-1,3,3,'#fffbc8');
    }
   }
   markers.push([u+20,v+20,d]);first=false;st=next;
  }
  const [x,y,d]=markers[0];
- pen.save();pen.translate(x,y+(swap?-19:0));pen.scale(1+.06*sin(t/105),1+.06*sin(t/105));
+ pen.save();pen.translate(x,y+(swap?-19:0));if(!reduce.matches)pen.scale(1+.06*sin(t/105),1+.06*sin(t/105));
  oval(-11,-11,22,22,'#552c27');oval(-10,-10,20,20,'#fff6b5');oval(-9,-9,18,18,'#ffc72b');
  pen.rotate(d*pi/2+(swap?pi:0));poly('#713421',0,-7,7,1,3,1,3,6,-3,6,-3,1,-7,1);
  pen.restore()
@@ -78,7 +79,9 @@ function drawPig(index,t,f){
    if(DX[a.d]){sx-=hop*.16;sy+=hop*.09}else{sy-=hop*.15;sx+=hop*.09}
    mood='closed';
   }else{
-   xx-=DX[a.d]*40*(1-f);yy-=DY[a.d]*40*(1-f);
+   const offset=tile*(a.trail?.length||1)*(1-f);
+   xx-=DX[a.d]*offset;yy-=DY[a.d]*offset;
+   if(a.slide)hop=reduce.matches?0:sin(f*pi*2)*.48;
    sx=1+(a.push?-.065:.028)*hop;sy=1+(a.push?.03:-.035)*hop;
   }
  }else if(!reduce.matches){
@@ -93,8 +96,9 @@ function drawPig(index,t,f){
  if(pop>0&&!a&&!reduce.matches)hop=Math.max(hop,Math.abs(sin(pop*pi*2))*6*pop**.4);
  shadow(xx,yy,17);
  pen.save();pen.translate(xx+20,yy+36-(reduce.matches?0:hop*2.65));pen.scale(pose[index]*sx,sy);
+ if(a?.slide&&!reduce.matches)pen.rotate(-.14*sin(pi*f)+.09*sin(2*pi*f));
  if(pop>0&&!a&&!reduce.matches)pen.rotate(.18*sin(pop*4*pi));
- stamp(pigs[index][mood][a&&!a.bump?1+(past.length%2):0],-22,-39);
+ stamp((world.pigs||pigs)[index][mood][a&&!a.bump?1+(past.length%2):0],-22,-39);
  const bite=bites[index];
  if(chewing&&bite){
   let scale=1-float01((t-bite.start)/(bite.kind==='C'?1070:460));

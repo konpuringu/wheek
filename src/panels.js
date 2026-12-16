@@ -14,7 +14,7 @@ function dismiss(quiet=false){
 function portrait(pair=false){
  const group=document.createElement('div');group.className='pair';
  for(let i=0;i<(pair?2:1);i++){
-  let c=canvas(44,42);c.className='hero';put(c,pigs[i].closed[0]);group.append(c)
+  let c=canvas(44,42);c.className='hero';put(c,(world.pigs||pigs)[i].closed[0]);group.append(c)
  }
  content.prepend(group)
 }
@@ -28,7 +28,7 @@ function pauseMenu(){
   '<button class="track" id="soundOpts"></button>'+
   '<div id="motionSetting" role="radiogroup" aria-labelledby="motionLabel"><span id="motionLabel">Motion</span><div>'+choices+'</div></div>'+
   button('resume','Resume','gold')+'<div class="controls">'+button('stages','Stages')+button('help','How to play')+'</div>'+
-  '<div class="smallrow links"><div class="primary-links"><button id="shorts">Cutscenes</button><button id="backTitle">Choose world</button></div>'+copy+'<button id="credits">Credits</button></div>');
+  '<div class="smallrow links"><div class="primary-links"><button id="shorts">Cutscenes</button><button id="backTitle">Title screen</button></div>'+copy+'<button id="credits">Credits</button></div>');
  portrait(s.q>=0);
  function soundLabel(){
   $('soundOpts').textContent=save.muted?'Sound off · Tap to unmute':'♫  '+tunes[theme];

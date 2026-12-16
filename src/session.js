@@ -35,10 +35,10 @@ const cache=new Map(),time=()=>performance.now();
 function persist(){
  save.stage=level;save.moves=past.map(h=>h.d);writeSave();
 }
-function counters(){
+function counters(ate=s.ate){
  for(const [c,id] of [['o','ring'],['h','hay']]){
   const group=l.snacks.filter(i=>l.raw[i]===c);
-  $(id+'Count').textContent=group.filter(i=>s.ate&l.food[i]).length+'/'+group.length;
+  $(id+'Count').textContent=group.filter(i=>ate&l.food[i]).length+'/'+group.length;
  }
  $('moves').textContent=past.filter(h=>h.d!==4).length;
  $('undo').disabled=!past.length;

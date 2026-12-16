@@ -1,95 +1,81 @@
-# Wheek!
+# Wheek! — The Frosty Orchard
 
-**[Play Wheek!](https://konpuringu.github.io/wheek/)** · [Download both worlds in one HTML file](https://github.com/konpuringu/wheek/raw/refs/heads/combined/Wheek.html)
+Biscuit has learned to skate. Pepper would like to know if he's learned to stop.
 
-Biscuit is hungry. Pepper has packed an emergency carrot. Join them for 36 puzzles, 108 stars and ten little cartoons.
+[Download the standalone game](https://github.com/konpuringu/wheek/raw/refs/heads/frosty-orchard/Wheek.html) and open `Wheek.html` in a browser. The file includes the artwork, fonts and music.
 
-![Biscuit and Pepper on the world selection screen](docs/worlds.png)
+![Biscuit and Pepper in their winter scarves](orchard/docs/title.png)
 
-## Choose a world
+This branch is a **six-stage prototype**. Play opens straight into the orchard. [The Picnic and The Burrows](https://konpuringu.github.io/wheek/) are still available in the published game.
 
-**The Picnic** is open from the start. Push crates, build bridges and operate flower switches through Clover Creek, Maple Hollow and Moonberry Lake.
+## On the ice
 
-**[The Burrows](burrows/README.md)** opens once you finish all 18 Picnic stages. Dig tunnels, fill honey pots and turn gravity upside down in Glowcap Grotto, Honeybell Hollow and Starfall Springs. One star per stage is enough to get in.
+A whole glide counts as **one move**. Slide across the blue ice, picking up every bale of hay and ring treat along the way. White snowflake patches stop you. Trees, the edge of the pond and the other pig can stop you too. Save the carrot for last.
 
-Each button shows the carrots and stars collected in that world. Select a world to pick up where you left off. To switch, use **Pause → Choose world**. On a keyboard, use the arrow keys to choose and Enter or Space to start.
+- Glide up to a snowball, then give it another nudge. It rolls away while you take its old spot. Snowballs stop before snacks.
+- Tap Pepper or press **Space** to switch for free. The heart shows whose turn it is. Try parking one pig where the other needs to turn.
+- Aim for the shortest route to earn three stars. One to four extra moves earns two stars. Every other finish earns one. Pause to see the target.
+- Finish all six puzzles for the ending. Earn all **18 stars** for a bonus cartoon. **Pause → Cutscenes** lets you replay the cartoons you've reached, including any you skipped.
 
-## Play offline on iPhone or iPad
-
-1. Open [Wheek!](https://konpuringu.github.io/wheek/) in Safari while online.
-2. Tap **Share → Add to Home Screen**. Leave **Open as Web App** on if shown, then tap **Add**.
-3. Open the Biscuit icon while still online. Wait for **Ready offline** on the title screen. Now you can play both worlds and hear all ten tracks without a connection.
-
-Keep using the Home Screen icon for the same save. Safari and the installed app can have separate storage. If iOS clears the saved files, open the app online again to download them.
-
-## How to play
-
-Eat all the hay and ring treats, then take the carrot. In The Picnic, a crate can bridge a stream or hold a flower switch. In The Burrows, dig through soft soil and push rocks sideways. When Pepper joins in, either pig can finish the puzzle. The heart marks the active pig.
+![First Flurry, the first skating puzzle](orchard/docs/first.png)
 
 | Action | Controls |
 | --- | --- |
-| Move | Arrow keys, WASD, tap a tile, or swipe |
-| Switch pigs | Space or tap the other pig |
-| Get a hint | H or **Hint** |
-| Undo | Z or Backspace |
-| Restart the puzzle | R |
+| Move | Arrow keys, WASD, direction buttons or swipe |
+| Skate to or across a tile | Tap it to follow a route with the current pig |
+| Switch pigs | Space, the green button or tap the other pig |
+| Give a pig a pat | Tap the active pig |
+| Hint from the current position | H or Hint |
+| Undo a whole move | Z or Backspace |
+| Restart | R |
 | Choose a stage | M |
 | Pause | Esc or P |
-| Skip a scene | Esc, Enter, Space, or **Skip** |
+| Skip a cartoon | Esc, Enter, Space or Skip |
 
-Finish a puzzle in the fewest moves for **three stars**. One to four extra moves earns two stars. Every other finish earns one. Switching pigs is free. Pause to see the targets for the current stage.
-
-Choose **Pause → Motion → Full** to keep all the animations in Wheek! while Reduce Motion is on for your device. **System** follows the device setting by default. **Reduced** keeps the quieter animations in both worlds. The choice also applies to the title screen and cutscenes. Wheek! remembers it in the browser or Home Screen app where you set it.
-
-Each world has its own ending after stage 18 and a bonus cartoon for all **54 stars** in that world. **Pause → Cutscenes** shows only the cartoons you have reached in the current world. Skipping one still adds it to the gallery.
-
-The game reuses the original `wheek-v1` and `wheek-burrows-v1` saves on the same browser and origin. Best scores, moves, volumes and replays stay separate. Mute applies to both worlds. Existing players who already cleared all 18 Picnic stages can enter The Burrows immediately. Opening the downloaded file on a different device or visiting a different site will use separate local storage.
+The orchard uses its own `wheek-orchard-v1` save. Original `wheek-v1` and `wheek-burrows-v1` checkpoints stay separate. Mute and motion preferences are shared on the same browser origin. Choose **Pause → Motion → Full** to play with all the animations when your device has Reduce Motion turned on.
 
 ## Run the web version
 
-From the repository root, start a local web server and open [localhost:3000](http://localhost:3000/).
+From the repository root, start a local server and visit [localhost:3000](http://localhost:3000/).
 
 ```sh
 python3 -m http.server 3000 --bind 127.0.0.1
 ```
 
-GitHub Pages serves the root of the publication branch. The combined game is developed on [`combined`](https://github.com/konpuringu/wheek/tree/combined). The original [`main`](https://github.com/konpuringu/wheek/tree/main) and standalone [`burrows`](https://github.com/konpuringu/wheek/tree/burrows) branches remain available separately.
-
-For other static hosts, serve `index.html`, `Wheek.html`, `manifest.webmanifest`, `sw.js`, `icons/`, the five `tune*.mp3` files and the five `burrows/*.mp3` files over HTTPS. **Pause → Save offline copy** downloads a self-contained version of both worlds.
+For web hosting, serve `index.html`, `Wheek.html`, `manifest.webmanifest`, `sw.js`, `icons/` and the three `orchard/*.mp3` recordings over HTTPS. Wait for **Ready offline** on the title screen before disconnecting. On iPhone, use Safari's **Share → Add to Home Screen** and open the app once while online. **Pause → Save offline copy** downloads a self-contained copy of the game. Progress is stored in the browser where you play.
 
 ## Build and test
 
-The shared [world selector](src/selector.js), [session](src/session.js), [gallery](src/story.js) and [scores](src/ratings.js) use the same canvas, controls and audio mixer. The [Picnic](src/world.js) and [Burrows](burrows/src/world.js) definitions describe their respective saves, areas and cartoon milestones. Each world contributes its own maps, rules, solver, illustration and music to the [build](tools/build.cjs). The build runs both solvers to compute hints and three-star targets.
+[The build](tools/build.cjs) registers only the [orchard](orchard/src/world.js) and computes the shortest routes using its [rules](orchard/src/engine.js) and [maps](orchard/src/levels.js). It shares the original pixel pigs, cartoon cast, controls, menus, scoring and audio mixer with the [combined branch](https://github.com/konpuringu/wheek/tree/combined). The earlier worlds' source files and recordings remain in the repository for future integration. Their levels, scenes and recordings are excluded from both game builds and the offline cache.
 
-Use Node.js 18 or newer from the repository root.
+With Node.js 18 or newer, run the following from the repository root.
 
 ```sh
 node tools/build.cjs
 node tools/build.cjs --check
-node tests/optimal.cjs
-node burrows/tests/engine.cjs
+node orchard/tests/engine.cjs
 ```
 
-The browser tests use Playwright. Start the local server above for the ratings test.
+The engine test explores every reachable position. It checks the star targets, verifies that the new mechanics matter on optimal routes and makes sure every position has a way to finish. For both team puzzles it checks that the other pig can glide over to share the carrot after every finish, even if the winner and snowball stay put.
+
+The browser tests use Playwright and run their own local or in-memory servers.
 
 ```sh
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium webkit
-node tests/worlds.cjs
-node tests/motion.cjs
-node tests/playthrough.cjs
-node burrows/tests/playthrough.cjs
-node tests/ratings.cjs
-node burrows/tests/endings.cjs
-node tests/offline.cjs
+node orchard/tests/playthrough.cjs
+node orchard/tests/playthrough.cjs --webkit
+node orchard/tests/playthrough.cjs --live
+node orchard/tests/offline.cjs
+node orchard/tests/offline.cjs --webkit
 ```
 
-The worlds test checks the gallery after every stage, follows hints across both worlds, verifies the unlock with fewer than 54 stars, and checks legacy saves. The motion test checks device changes and the saved override. Use `--standalone` to test motion in the downloadable game. The offline test shuts down its own server and then switches between worlds. These tests and the two Burrows browser tests also accept `--webkit`.
+The default playthrough follows hints, then returns to improve an earlier score for the bonus. The live version uses keyboard input and watches each cartoon in real time. The offline test shuts down the server, reopens a saved puzzle, checks the music and compares the downloaded game with the build.
 
-To redraw the icons from Biscuit's cutscene artwork, run `node tools/icons.cjs` with Playwright and Chromium installed, then rebuild.
+## Art and music
 
-## Music and fonts
+The [rink](orchard/src/island.js), [winter landscape](orchard/src/landscape.js), [scarves](orchard/src/scarf.js) and [cartoons](orchard/src/film.js) are drawn in code. Regenerate the Home Screen icons with `node tools/icons.cjs` and rebuild after changing the artwork.
 
-The score scripts are in [music](music). The rendered MP3s are ready to play. To render the music again on Linux, install NumPy, FluidSynth (`libfluidsynth.so.3`), and FFmpeg. Place [GeneralUser GS](https://www.schristiancollins.com/) by S. Christian Collins in `music/general.sf2`. From the `music` directory, run `python3 music.py` and `python3 curtain.py`. Copy the resulting `0.mp3` through `4.mp3` to the matching `tune0.mp3` through `tune4.mp3` in the repository root. Run `python3 burrows.py` and `python3 underworld.py` in the same music directory for the other five tracks. Rebuild after changing any recording.
+The original score includes [Mittens for Two](orchard/mittens.mp3), a skating waltz, [One More Lap](orchard/lap.mp3) for the ending and [The Golden Crunch](orchard/crunch.mp3) for the medal ceremony. The rendered tracks are included. To record them again on Linux, install NumPy, FluidSynth (`libfluidsynth.so.3`) and FFmpeg. Put [GeneralUser GS](https://www.schristiancollins.com/) by S. Christian Collins at `music/general.sf2`. Run `python3 orchard.py` from [music](music), then rebuild the game.
 
 [GeneralUser GS license](music/general.LICENSE) · [Fredoka license](assets/fonts/fredoka.LICENSE) · [Lilita One license](assets/fonts/lilita.LICENSE)

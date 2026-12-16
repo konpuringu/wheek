@@ -9,12 +9,14 @@ const vm = require('node:vm');
 const { src, root } = require('./game.cjs');
 const { drawFriend, cartoonIcons } = vm.runInNewContext(src('cast.js') + '\n({ drawFriend, cartoonIcons })');
 
+const { src: orchard } = require('../orchard/tools/game.cjs');
+const scarf = vm.runInNewContext(orchard('scarf.js') + '\nscarf(false)');
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
   <style>#biscuit>g:not(.bob),.flatEye,.happyEye,.ooh{display:none}</style>
   ${cartoonIcons}
   <defs>
     <linearGradient id="aqua" x1=".1" y1="0" x2=".45" y2="1">
-      <stop stop-color="#95ffe8"/><stop offset=".57" stop-color="#3cdece"/><stop offset="1" stop-color="#11959f"/>
+      <stop stop-color="#bbf8ff"/><stop offset=".57" stop-color="#5fbdf3"/><stop offset="1" stop-color="#346ac0"/>
     </linearGradient>
     <g id="toes" stroke="#622b21" stroke-linecap="round">
       <path d="M-40 7C-41 -17 -23 -35 1 -35C25 -35 41 -20 41 5Q39 25 2 25Q-37 26 -40 7Z" fill="#ffa991" stroke-width="12"/>
@@ -23,8 +25,11 @@ const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" widt
     </g>
   </defs>
   <rect width="512" height="512" fill="url(#aqua)"/>
-  <circle cx="249" cy="348" r="293" fill="#fffbbe" opacity=".42"/>
-  <use href="#glint" transform="translate(105 77) rotate(-12) scale(1.7)"/>
+  <circle cx="249" cy="348" r="293" fill="#e8fcff" opacity=".42"/>
+  <g stroke="#ffffff" stroke-width="8" fill="none" stroke-linecap="round" transform="translate(98 75) rotate(-17)">
+    ${[0,60,120].map(a => `<path transform="rotate(${a})" d="M0 -43V43M-11 -31L0 -23L11 -31M-11 31L0 23L11 31"/>`).join('')}
+  </g>
+  <circle cx="175" cy="39" r="7" fill="white"/><circle cx="433" cy="44" r="10" fill="white"/>
   <use href="#glint" transform="translate(61 115) scale(.8)"/>
   <g transform="translate(-149 47) scale(2.10) rotate(-4 200 105)">${drawFriend(false)}</g>
   <use href="#toes" transform="translate(149 467) rotate(-5)"/>
@@ -38,6 +43,7 @@ const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" widt
     const dir = path.join(root, 'icons');
     fs.mkdirSync(dir, {recursive:true});
     await page.setContent('<style>body{margin:0}svg{display:block}</style>' + icon);
+    await page.locator('#biscuit .bob').evaluate((el,svg)=>el.insertAdjacentHTML('beforeend',svg),scarf);
     for (const size of [512, 192, 180, 32]) {
       await page.setViewportSize({width:size, height:size});
       const file = size === 180 ? 'apple-touch-icon.png' : 'wheek-' + size + '.png';

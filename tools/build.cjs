@@ -2,28 +2,26 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const picnic = require('./game.cjs');
-const burrows = require('../burrows/tools/game.cjs');
-const { read, src, root } = picnic;
+const orchard = require('../orchard/tools/game.cjs');
+const { read, root } = orchard;
+const src = file => read('src/'+file);
 
-// Add a world here with its own level solver, props, scenery, rules and music.
-// Reuse the same menu, animation clock and session for every world.
+// A standalone build. The orchard pack uses the same world interface so
+// the combined edition can register it alongside its other adventures later.
 const packs = [
-  { game: picnic, modules: ['island','guide'], tracks: [0,1,2,3,4].map(n=>'tune'+n+'.mp3') },
-  { game: burrows, modules: ['props','grotto','devices','hints','worlds'], style: 'burrows',
-    tracks: ['grotto','honeybell','starfall','duet','parade'].map(n=>'burrows/'+n+'.mp3') }
+  { game: orchard, modules: ['island'], style: 'orchard', tracks: ['orchard/mittens.mp3','orchard/lap.mp3','orchard/crunch.mp3'] }
 ];
 const songs = [];
 const scripts = (names, source = src) => names.map(name => source(name+'.js')).join('\n');
 function bundle({game,modules,tracks}) {
   const paths = game.levels.map(game.solve);
   const sources = tracks.map(name=>'@@SONG'+(songs.push(name)-1));
-  const code = scripts(['engine','levels',...modules,'sticker','audio','movement',
-    'render','landscape','ui','finale','film','world'],game.src);
+  const code = scripts(['engine','levels',...modules,'audio','movement',
+    'render','landscape','ui','film','world'],game.src);
   return `(function(){
 ${code}
 registerWorld({
- ...info,levels,shorts,sticker,winLines,tunes,
+ ...info,levels,shorts,winLines,tunes,
  sources:${JSON.stringify(sources)},routes:${JSON.stringify(paths)},
  parseLevel,transition,keyOf,move,walk,stepGame,tip,cacheRoute,getHint,
  makeIsland,renderBoard,redrawScenery,guide,credits,stageScene,runFilm,currentSong
@@ -32,7 +30,7 @@ registerWorld({
 }
 const encode = file => fs.readFileSync(path.join(root, file)).toString('base64');
 const assets = {
-  STYLE: ['style','story','film','prizes','selector'].map(name=>src(name+'.css')).join('\n'),
+  STYLE: ['style','story','film','prizes'].map(name=>src(name+'.css')).join('\n'),
   WORLD_STYLES: packs.filter(p=>p.style).map(p=>
     `<style media="not all" data-adventure="${p.style}">\n${p.game.src('style.css')}</style>`).join('\n'),
   SPLASH: src('splash.html'),
@@ -41,7 +39,7 @@ const assets = {
     scripts(['grid','art','display','actors','cast','title','session','collection','mixer',
       'scoring','ratings','medals','panels','stages','story']),
     ...packs.map(bundle),
-    scripts(['selector','main'])
+    orchard.src('scarf.js'),orchard.src('start.js'),src('main.js')
   ].join('\n'),
   LILITA: encode('assets/fonts/lilita.ttf'),
   FREDOKA: encode('assets/fonts/fredoka.ttf')
