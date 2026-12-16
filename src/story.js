@@ -38,6 +38,7 @@ function startFilm(which,after='game'){
 }
 function finishFilm(){
  if(!film)return;
+ for(const shadow of film.shadows||[])shadow.removeAttribute('transform');
  const {which,after}=film;film=null;
  $('endCard').hidden=true;$('endCard').replaceChildren();
  delete $('theater').dataset.ending;delete $('story').dataset.finale;

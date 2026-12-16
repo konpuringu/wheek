@@ -61,7 +61,8 @@ async function run(){
     await tap('skip');
    }
    await page.waitForFunction(()=>mode==='complete');
-   assert.equal(await page.textContent('#modalTitle'),first?'Perfect picnic!':'World clear!');
+   assert.equal(await page.textContent('#modalTitle'),first?'Perfect dig!':'World clear!');
+   assert.equal(await page.evaluate(()=>available(adventures[2])),true);
    assert(await page.evaluate(()=>totalStars()===54&&save.best[17]===47));
    if(first)await tap('replay');
   }

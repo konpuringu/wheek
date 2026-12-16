@@ -1,8 +1,8 @@
-/* The two illustrated destinations sit on the lawn below the actors. */
+/* The three illustrated destinations sit on the lawn below the actors. */
 body[data-story=title] #story{--feet:57dvh;--brand:min(92dvh,96vw);--cast:min(94dvh,119vw)}
 #wordmark{bottom:68.5dvh}
 #playRow{
- --u:min(.119dvh,.107vw);
+ --u:min(.125dvh,.067vw);
  position:absolute;top:60.7dvh;left:50%;transform:translateX(-50%);
  display:flex;flex-direction:column;align-items:center;color:#492820;
 }
@@ -16,10 +16,10 @@ body[data-story=title] #story{--feet:57dvh;--brand:min(92dvh,96vw);--cast:min(94
  content:"";width:.36em;height:.36em;border-radius:45% 45% 45% 0;background:#ffe065;
  border:.08em solid #613222;transform:rotate(45deg)
 }
-#choices{display:flex;align-items:center;justify-content:center;gap:calc(26 * var(--u))}
+#choices{display:flex;align-items:center;justify-content:center;gap:calc(24 * var(--u))}
 .worldChoice{
  --edge:#572d23;--base:#eeb26a;
- width:calc(409 * var(--u));height:calc(132 * var(--u));gap:calc(10 * var(--u));
+ width:calc(452 * var(--u));height:calc(132 * var(--u));gap:calc(8 * var(--u));
  border:calc(5 * var(--u)) solid var(--edge);border-radius:calc(34 * var(--u));
  background:linear-gradient(#ffffea 2%,#fff4d4 66%,#ffe6ac);
  padding:0 calc(17 * var(--u)) calc(4 * var(--u)) calc(7 * var(--u));
@@ -31,7 +31,8 @@ body[data-story=title] #story{--feet:57dvh;--brand:min(92dvh,96vw);--cast:min(94
 .worldChoice .sticker{width:calc(112 * var(--u));height:auto;flex:none;transform-origin:50% 75%}
 .worldInfo{flex:1;display:flex;flex-direction:column;gap:calc(7 * var(--u));align-items:flex-start;white-space:nowrap}
 .worldName{font:calc(35 * var(--u))/1.07 Lilita,sans-serif;text-shadow:0 .06em #fff}
-.condition{font:calc(17.8 * var(--u))/1.45 Fredoka,sans-serif;color:#754341}
+.worldChoice[data-destination=orchard] .worldName{font-size:calc(28 * var(--u))}
+.condition{font:calc(18.4 * var(--u))/1.45 Fredoka,sans-serif;color:#754341}
 .tally{display:flex;align-items:center;gap:calc(6 * var(--u));font:calc(23 * var(--u))/1.1 Lilita,sans-serif;color:#74442b;font-variant-numeric:tabular-nums}
 .tally svg{width:1.18em;height:1.18em;overflow:visible}
 .tally svg+svg{margin-left:.37em}
@@ -55,19 +56,42 @@ body[data-story=title] #story{--feet:57dvh;--brand:min(92dvh,96vw);--cast:min(94
 #content[data-panel=shorts] p{margin-top:calc(16 * var(--u))}
 #content[data-panel=complete] .controls .big{font-size:calc(23 * var(--u))}
 #window{overflow:auto;scrollbar-width:thin}
-@media(max-aspect-ratio:9/10){
- body[data-story=title] #story{--feet:51dvh;--brand:min(74dvh,101vw);--cast:min(85dvh,121vw)}
- #wordmark{bottom:72.7dvh}
- #playRow{top:54.5dvh;--u:min(.096dvh,.208vw)}
- #choices{flex-direction:column;gap:calc(25 * var(--u))}
+@media(max-aspect-ratio:1/1){
+ body[data-story=title] #story{--feet:46dvh;--brand:min(63dvh,102vw);--cast:min(78dvh,121vw)}
+ #wordmark{bottom:75dvh}
+ #playRow{top:49.2dvh;--u:min(.095dvh,.198vw)}
+ #choices{flex-direction:column;gap:calc(19 * var(--u))}
+ .worldChoice{width:min(89.5vw,calc(510 * var(--u)));height:calc(112 * var(--u))}
+ .worldChoice .sticker{width:calc(103 * var(--u))}
+ .worldChoice[data-destination=orchard] .worldName{font-size:min(5.65vw,calc(33 * var(--u)))}
+ .condition{font-size:min(3.8vw,calc(21 * var(--u)))}
  #pickTitle{font-size:calc(34 * var(--u))}
 }
 @media(max-aspect-ratio:3/5){
- body[data-story=title] #story{--feet:49.5dvh;--brand:105vw;--cast:122vw}
- #wordmark{bottom:71.8dvh}
- #playRow{top:54dvh;--u:min(.099dvh,.215vw)}
+ body[data-story=title] #story{--brand:min(53dvh,105vw);--cast:122vw}
 }
-@media(max-height:480px) and (orientation:landscape){
- #playRow{--u:min(.143dvh,.104vw);top:60.3dvh}
+@media(max-height:640px) and (orientation:portrait){
+ #frontSound{top:max(10px,env(safe-area-inset-top));right:12px}
+}
+@media(max-width:900px) and (min-aspect-ratio:101/100){
+ .worldChoice .sticker{width:calc(90 * var(--u))}
+ .worldChoice[data-destination=orchard] .worldName{font-size:calc(30 * var(--u))}
+ .condition{font-size:calc(20 * var(--u))}
+}
+@media(max-height:480px) and (min-aspect-ratio:101/100){
+ #playRow{--u:min(.14dvh,.066vw);top:60.3dvh}
  #pickTitle{margin-bottom:calc(12 * var(--u))}
 }
+#wordTap,#wordTap svg{display:block;width:100%;height:auto}
+#wordTap:active{transform:scale(.98)}
+#wordTap:focus-visible{border-radius:18%;outline-color:#146452;outline-offset:-.3em}
+#worldPass{position:fixed;inset:0;margin:auto;color:var(--ink)}
+#worldPass::backdrop{background:#11383b88;backdrop-filter:blur(4px)}
+#worldPass p{font-size:calc(21 * var(--u));line-height:1.3;margin:0 0 calc(9 * var(--u))}
+#worldPass button:focus-visible{outline-color:#146452}
+#worldPass #passCancel{margin-top:calc(21 * var(--u))}
+#passConfirm[hidden]{display:none}
+.passPigs{display:flex;align-items:center;justify-content:center;margin-bottom:calc(9 * var(--u))}
+.passPigs canvas{width:calc(122 * var(--u));animation:bounce 1.7s infinite}
+.passPigs canvas:last-child{scale:-1 1;animation-delay:-.85s}
+.passPigs svg{width:calc(42 * var(--u));align-self:flex-start}

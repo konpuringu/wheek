@@ -1,4 +1,44 @@
 const choices=$('choices');
+const worldPass=$('worldPass');
+let taps=0,lastTap=0;
+function offerPass(){
+ if(worldPass.open)return;
+ const earned=adventures.every(available)&&!openWorlds;
+ $('passTitle').textContent=earned?'All worlds open!':'Pepper’s shortcut';
+ $('passCopy').textContent=earned?'You’ve earned every world. Where shall we go for snacks?':
+  openWorlds?'Only worlds you’ve earned will stay open. Your progress in every world is safe.':
+  'Visit any world on this device. You’ll still earn stages, stars and cutscenes as you play.';
+ $('passConfirm').hidden=earned;
+ $('passConfirm').textContent=openWorlds?'Restore world locks':'Open all worlds';
+ $('passCancel').textContent=earned?'Back':'Cancel';
+ const pair=adventures.at(-1).pigs||pigs;
+ worldPass.querySelectorAll('canvas').forEach((c,i)=>put(c,pair[i].closed[0]));
+ worldPass.showModal();
+}
+$('wordTap').onclick=()=>{
+ const now=time();
+ taps=now-lastTap<1500?taps+1:1;
+ lastTap=now;
+ if(taps===3){taps=0;offerPass()}
+};
+$('passCancel').onclick=()=>worldPass.close();
+$('passConfirm').onclick=()=>{
+ openWorlds=!openWorlds;
+ try{
+  if(openWorlds)localStorage.setItem('wheek-open-worlds','1');
+  else localStorage.removeItem('wheek-open-worlds');
+ }catch{}
+ worldPass.close();
+ choices.replaceChildren(...adventures.map(worldButton));
+ (openWorlds?choices.lastElementChild:choices.firstElementChild).focus({preventScroll:true});
+};
+function invitation(){
+ if(mode!=='title'||location.hash!=='#all-worlds')return;
+ try{history.replaceState(history.state,'',location.href.split('#')[0])}catch{}
+ if(adventures.every(available))choices.lastElementChild.focus({preventScroll:true});
+ else offerPass();
+}
+window.addEventListener('hashchange',invitation);
 function worldButton(w){
  const open=available(w),count=cleared(w);
  const stars=w.goals.reduce((total,g,i)=>total+score(w.save.best[i],g),0);
@@ -26,19 +66,23 @@ function showTitle(){
  document.body.dataset.world=0;
  document.body.dataset.adventure='choose';
  for(const css of document.querySelectorAll('style[data-adventure]'))css.media='not all';
- $('actors').innerHTML=castArt();$('wordmark').innerHTML=titleArt();
+ $('actors').innerHTML=castArt();$('wordTap').innerHTML=titleArt();
+ taps=0;
  choices.replaceChildren(...adventures.map(worldButton));
  sceneryKey='';setCover('title');audioIcon();
  if(!initial){
   const next=choices.children[adventures.indexOf(destination)];
   if(next&&!next.disabled)next.focus({preventScroll:true});
  }
+ invitation();
 }
 function playGame(w){
- if(mode!=='title'||!available(w))return;
+ if(mode!=='title'||worldPass.open||!available(w))return;
  bindWorld(w);
  $('actors').innerHTML=castArt();
- if(w.costume)document.querySelector('#biscuit .bob').insertAdjacentHTML('beforeend',w.costume);
+ for(const [i,id] of ['biscuit','pepper'].entries()){
+  if(w.costumes?.[i])$(id).querySelector('.bob').insertAdjacentHTML('beforeend',w.costumes[i]);
+ }
  setCover('game');loadStage(save.stage,save.moves);
  unlock();soundFX('ui');audioIcon();resize();board.focus({preventScroll:true});
  const ending=nextEnding();
@@ -46,6 +90,11 @@ function playGame(w){
  else intro();
 }
 function titleKey(e){
+ if(worldPass.open)return;
+ if(document.activeElement===$('wordTap')&&['Enter','Space'].includes(e.code)){
+  if(e.repeat)e.preventDefault();
+  return;
+ }
  const open=[...choices.querySelectorAll('button:enabled')];
  const index=open.indexOf(document.activeElement);
  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){

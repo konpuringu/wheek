@@ -27,10 +27,11 @@ async function run(){
     (getComputedStyle(document.querySelector('#biscuit .bob')).animationName==='none')===on,reduced);
   };
   const snapshot=()=>page.evaluate(()=>[localStorage.getItem('wheek-v1'),localStorage.getItem('wheek-burrows-v1')]);
-  await page.goto(origin+'/'+file);await check(true);
+  await page.goto(origin+'/'+file);await check(false);
   await tap('play');await tap('pause');
-  assert(await radio('System').isChecked());
+  assert(await radio('Full').isChecked());
   const before=await snapshot();
+  await radio('System').tap();await check(true);
   await radio('Full').tap();await check(false);
   assert(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches));
   assert.deepEqual(await snapshot(),before);
@@ -58,7 +59,7 @@ async function run(){
   await page.reload();await check(true);
   await page.emulateMedia({reducedMotion:'no-preference'});await check(false);
   assert.deepEqual(errors,[]);
-  console.log(engine.name(),file,'motion settings, both worlds, cutscene, saved progress and device changes pass.');
+  console.log(engine.name(),file,'full motion default, saved settings, cutscene, saved progress and device changes pass.');
  }finally{await browser.close()}
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

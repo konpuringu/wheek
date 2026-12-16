@@ -44,7 +44,7 @@ board.addEventListener('pointerdown',e=>{
  drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};
 });
 board.addEventListener('pointermove',e=>{
- if(!drag||drag.id!==e.pointerId||mode!=='game')return;
+ if(!drag||drag.id!==e.pointerId||mode!=='game'||(drag.moved&&world.singleSwipe))return;
  let a=e.clientX-drag.x,b=e.clientY-drag.y;
  const threshold=Math.max(16,board.getBoundingClientRect().width*.051);
  if(Math.max(Math.abs(a),Math.abs(b))>threshold){

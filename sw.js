@@ -2,11 +2,11 @@
 // project on the same origin owns just the caches under its own scope.
 const scope = self.registration.scope;
 const prefix = 'wheek:' + scope + ':';
-const version = prefix + 'd131343966e1a492db6f';
+const version = prefix + '0b762bdf9a37f7e2632e';
 const files = {
-  "index.html": "sha256-zjCrbS2arFX1WGfBMnLhklE6Vz1kO0zbR+7TieLdnHc=",
-  "Wheek.html": "sha256-Juj9oAe+0Q8tcU/z80qqiRrHKy2x9aXsB9jNJL/uBm4=",
-  "manifest.webmanifest": "sha256-kRdS3g+qEsBY8tHU9TDp8g88epGRNhvlxmItNHF8o9Q=",
+  "index.html": "sha256-cHoDi+W/sUI1jO79qyicPufbvWDHrfCGZJRNHHKDOSc=",
+  "Wheek.html": "sha256-b739P+l8j/mjlRHg9NFbabEP8DsSFq78yLk4O+eBMmM=",
+  "manifest.webmanifest": "sha256-gSAhacpRHjlgDJnZPkFdXgwD01UeKlMWideeRBRuVZU=",
   "icons/apple-touch-icon.png": "sha256-1UPZEzlJuS9lPC5mV/eVQNkQb8KV5uFd21C6fmRH0iY=",
   "icons/wheek-32.png": "sha256-i5L168sawdkL3Oc8yip++KU6ueJ8QSE/qW2wuCPp7Tw=",
   "icons/wheek-192.png": "sha256-v8jpR7Q4Bdw6kKBk0dF0rrITuL8EjXu9wsdZCsxtWXQ=",
@@ -20,7 +20,13 @@ const files = {
   "burrows/honeybell.mp3": "sha256-ZZut+tAUeLrTrQgVB/2pnQ44Lxca+qEmQajNmERquaI=",
   "burrows/starfall.mp3": "sha256-NxpETBdI+J6V63u9dbOVAd16UoeMBmnPdowshmJ9nR8=",
   "burrows/duet.mp3": "sha256-LUaQfWCAmXP5Ant42RKYuFPbwi3LZmj954VUwnhXY9A=",
-  "burrows/parade.mp3": "sha256-zNUQQToQbkP+Qfr7dQP58uLm+jatYMBOTshznNe+kt0="
+  "burrows/parade.mp3": "sha256-zNUQQToQbkP+Qfr7dQP58uLm+jatYMBOTshznNe+kt0=",
+  "orchard/mittens.mp3": "sha256-G9IM0s9YYlOr+T8pf3Im0Pm04rNNlQ4gfZpDWYUs3XI=",
+  "orchard/bell.mp3": "sha256-QANhIUCKsrFui45p12MjdUfW/fUH1jRhjKDNJr0VV7M=",
+  "orchard/sky.mp3": "sha256-c28PtxIMZek8aQs65uSTIbrISyEFLEPSIQhHNFmMKJc=",
+  "orchard/lap.mp3": "sha256-An1nuV/zyvdvMbGCV/sb7kLxikyTfbGBvO0dHiiTFZ0=",
+  "orchard/half.mp3": "sha256-y/Cer4BRycccIKE4j7DFSJtf1jSUH3aBU5V3N07Xa2I=",
+  "orchard/crunch.mp3": "sha256-CR0rO/ytl/vaQCiVluOonJjxonqYInNft7ifTkFVK2I="
 };
 const urls = new Map(Object.entries(files).map(([path, hash]) => [
   new URL(path, scope).href, hash

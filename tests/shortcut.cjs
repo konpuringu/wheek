@@ -1,0 +1,84 @@
+'use strict';
+// The shortcut grants entry only. No score, stage, gallery or checkpoint writes.
+const assert=require('node:assert/strict');
+const {chromium,webkit,devices}=require('playwright');
+const {read}=require('../tools/game.cjs');
+
+async function run(){
+ const wk=process.argv.includes('--webkit'),engine=wk?webkit:chromium;
+ const browser=await engine.launch(wk?{}:{executablePath:process.env.CHROMIUM_PATH});
+ try{
+  const p=await browser.newPage({...devices['iPhone 14'],deviceScaleFactor:1});
+  const url='http://test.wheek/wheek/',html=read('index.html'),errors=[];
+  p.on('pageerror',e=>errors.push(e));
+  await p.route('**/*',r=>r.request().isNavigationRequest()?
+   r.fulfill({contentType:'text/html; charset=utf-8',body:html}):r.abort());
+  const tap=id=>p.tap('#'+id);
+  const passes=()=>p.locator('#choices button:enabled').count();
+  const saves=()=>p.evaluate(()=>adventures.map(w=>localStorage.getItem(w.saveKey)));
+  const tile=async i=>{
+   const point=await p.evaluate(i=>{
+    const r=board.getBoundingClientRect(),[x,y]=xy(i);
+    return [r.x+(x+20)*r.width/CW,r.y+(y+20)*r.height/CH];
+   },i);
+   await p.touchscreen.tap(...point);
+   await p.waitForFunction(()=>!motion&&!queue.length);
+  };
+  const back=async()=>{await tap('pause');await tap('backTitle')};
+  await p.goto(url+'#all-worlds');
+  assert(await p.isVisible('#worldPass'));
+  assert.equal(await passes(),1);
+  await tap('passCancel');
+  await p.reload();
+  assert(await p.isHidden('#worldPass'));
+  assert.equal(await passes(),1);
+  await tap('wordTap');await tap('wordTap');
+  assert(await p.isHidden('#worldPass'));
+  await tap('wordTap');
+  assert(await p.isVisible('#worldPass'));
+  assert.equal(await passes(),1);
+  await tap('passConfirm');
+  assert.equal(await passes(),3);
+  assert.deepEqual(await saves(),[null,null,null]);
+  await p.reload();
+  assert.equal(await passes(),3);
+  await tap('play-orchard');
+  await tap('map');
+  assert.equal(await p.locator('[data-stage]:disabled').count(),17);
+  await tap('close');await tap('pause');await tap('shorts');
+  assert.equal(await p.locator('.filmBtn').count(),0);
+  await tap('return');await tap('resume');
+  // The distant ring needs several glides. A tap on nearby ice starts only one.
+  await tile(15);
+  assert.deepEqual(await p.evaluate(()=>[s.p,past.length,totalStars()]),[28,0,0]);
+  await tile(29);
+  assert.deepEqual(await p.evaluate(()=>[s.p,past.length]),[30,1]);
+  await back();
+  // The other worlds still find the full path to a snack in one tap.
+  for(const id of ['play','play-burrows']){
+   await tap(id);
+   await tile(10);
+   assert.deepEqual(await p.evaluate(()=>[s.p,past.length,totalStars()]),[10,2,0]);
+   await back();
+  }
+  const before=await saves();
+  await p.focus('#wordTap');
+  for(let i=0;i<3;i++)await p.keyboard.press('Enter');
+  assert.equal(await p.innerText('#passConfirm'),'Restore world locks');
+  await tap('passConfirm');
+  assert.equal(await passes(),1);
+  await p.reload();
+  assert.equal(await passes(),1);
+  assert.deepEqual(await saves(),before);
+  await p.goto(url+'#all-worlds');
+  await tap('passConfirm');
+  assert.deepEqual(await saves(),before);
+  await p.keyboard.press('Enter');
+  assert.deepEqual(await p.evaluate(()=>[world.id,s.p,past.length]),['orchard',30,1]);
+  await back();await p.reload();
+  assert.equal(await passes(),3);
+  assert.deepEqual(errors,[]);
+  console.log(engine.name(),'shortcut, restore, three independent checkpoints and per-world taps pass.');
+ }finally{await browser.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1});

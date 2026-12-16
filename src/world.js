@@ -1,5 +1,6 @@
 const info={
  id:'picnic',name:'The Picnic',saveKey:'wheek-v1',
+ perfectTitle:'Perfect picnic!',
  worlds:['Clover Creek','Maple Hollow','Moonberry Lake'],
  intros:{7:1,13:2},pending:'lastPicnic',
  faceStart:()=>1,

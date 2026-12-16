@@ -2,11 +2,11 @@
 
 Pepper packed an emergency carrot. Biscuit would like to know how soon they can have an emergency.
 
-**[Play Wheek!](https://konpuringu.github.io/wheek/)** · [Download the two-world game](https://github.com/konpuringu/wheek/raw/refs/heads/combined/Wheek.html)
+**[Play Wheek!](https://konpuringu.github.io/wheek/)** · [Download all three worlds](https://github.com/konpuringu/wheek/raw/refs/heads/combined/Wheek.html)
 
 Clear all 18 stages in **The Picnic** to open **The Burrows** on the title screen. Any star rating counts. You can return to the selector with **Pause → Choose world**.
 
-Dig through 18 puzzles with Biscuit and Pepper. Eat every hay bale and ring treat, then get the carrot. Either pig can finish. Every clear opens the next stage, right through to the ending.
+Dig through 18 puzzles with Biscuit and Pepper. Eat every hay bale and ring treat, then get the carrot. Either pig can finish. Every clear opens the next stage, right through to the ending. Clear them all to open [The Frosty Orchard](../orchard/README.md).
 
 **Going for all 54 stars?** Match the shortest route for three stars, take one to four extra moves for two, or finish in more moves for one. Switching pigs is free. Your best score sticks. The last star unlocks a bonus cartoon, whichever stage you earn it on. Visit **Pause → Cutscenes** to replay the four intermissions and both endings as you unlock them.
 

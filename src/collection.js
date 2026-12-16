@@ -10,8 +10,11 @@ function score(steps,goal){
 function cleared(w){
  return w.goals.reduce((n,g,i)=>n+(score(w.save.best[i],g)>0),0);
 }
+// The title shortcut only affects world entry. Keep stage and film progress earned.
+let openWorlds=false;
+try{openWorlds=localStorage.getItem('wheek-open-worlds')==='1'}catch{}
 function available(w){
- if(!w.requires)return true;
+ if(openWorlds||!w.requires)return true;
  const prior=adventures.find(p=>p.id===w.requires);
  return !!prior&&cleared(prior)===prior.levels.length;
 }

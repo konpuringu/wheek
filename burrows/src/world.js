@@ -1,5 +1,6 @@
 const info={
- costume:helmet,id:'burrows',name:'The Burrows',requires:'picnic',saveKey:'wheek-burrows-v1',
+ id:'burrows',name:'The Burrows',requires:'picnic',saveKey:'wheek-burrows-v1',
+ costumes:[helmet],perfectTitle:'Perfect dig!',
  worlds:['Glowcap Grotto','Honeybell Hollow','Starfall Springs'],
  intros:{5:0,7:1,10:2,13:3},pending:'finalPending',
  faceStart:s=>s.p%W>W/2?-1:1,

@@ -2,10 +2,10 @@ const names=['Biscuit','Pepper'];
 // One game-wide preference drives both the canvas and the CSS animations.
 const deviceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const reduce={matches:deviceMotion.matches};
-let motionChoice='system';
+let motionChoice='full';
 try{
  const stored=localStorage.getItem('wheek-motion');
- if(stored==='full'||stored==='reduced')motionChoice=stored;
+ if(['system','full','reduced'].includes(stored))motionChoice=stored;
 }catch{}
 function syncMotion(){
  reduce.matches=motionChoice==='system'?deviceMotion.matches:motionChoice==='reduced';
@@ -14,10 +14,7 @@ function syncMotion(){
 function chooseMotion(choice){
  motionChoice=choice;
  syncMotion();
- try{
-  if(choice==='system')localStorage.removeItem('wheek-motion');
-  else localStorage.setItem('wheek-motion',choice);
- }catch{}
+ try{localStorage.setItem('wheek-motion',choice)}catch{}
 }
 deviceMotion.addEventListener('change',syncMotion);
 syncMotion();
@@ -35,10 +32,10 @@ const cache=new Map(),time=()=>performance.now();
 function persist(){
  save.stage=level;save.moves=past.map(h=>h.d);writeSave();
 }
-function counters(){
+function counters(ate=s.ate){
  for(const [c,id] of [['o','ring'],['h','hay']]){
   const group=l.snacks.filter(i=>l.raw[i]===c);
-  $(id+'Count').textContent=group.filter(i=>s.ate&l.food[i]).length+'/'+group.length;
+  $(id+'Count').textContent=group.filter(i=>ate&l.food[i]).length+'/'+group.length;
  }
  $('moves').textContent=past.filter(h=>h.d!==4).length;
  $('undo').disabled=!past.length;

@@ -36,7 +36,7 @@ async function changeTrack(){
   const buffer=await mixer.decodeAudioData(raw);
   if(owner!==playingWorld||track!==songNow||record)return;
   const src=mixer.createBufferSource(),bus=mixer.createGain();
-  src.buffer=buffer;src.loop=track<3;bus.gain.value=0;
+  src.buffer=buffer;src.loop=track<owner.worlds.length;bus.gain.value=0;
   src.connect(bus);bus.connect(bgm);
   bus.gain.setTargetAtTime(1,mixer.currentTime,.24);src.start();
   record={src,bus}
@@ -83,7 +83,7 @@ function soundFX(which,n=0){
   case 'pet':wheek(.032);break;
   case 'ring':case 'hay':
    for(let i=0;i<4;i++)shush(1400+Math.random()*2200,.13,.092,.09+.088*i);
-   chime(which==='ring'?79:74,.07);chime(which==='ring'?86:81,.19);if(s.ate===l.total)wheek(.31);break;
+   chime(which==='ring'?79:74,.07);chime(which==='ring'?86:81,.19);if((motion?.ate??s.ate)===l.total)wheek(.31);break;
   case 'finish':
    levelsAudio();wheek(.15);[67,71,74,79,78,81,86].forEach((m,i)=>chime(m,[.14,.22,.3,.38,.59,.68,.79][i],.23));break;
   default:tone(430,675,.105,.089)
@@ -97,8 +97,7 @@ function audioIcon(){
  $('frontSound').title=$('sound').title;
  $('frontSound').setAttribute('aria-label',$('sound').title)
 }
-// The title has one mute button for the whole game. Keep the two music
-// and effects sliders independent and never replace the other checkpoint.
+// Mute is shared. Each world keeps its own volumes and checkpoint.
 function setMuted(value){
  save.muted=value;
  try{localStorage.setItem('wheek-muted',value?'1':'0')}catch{}

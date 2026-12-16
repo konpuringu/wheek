@@ -3,6 +3,7 @@ function modal(name,title,body,closable=true){
  clearInput();mode=name;content.dataset.panel=name;levelsAudio();
  veil.hidden=false;$('screen').inert=true;$('pad').inert=true;
  content.innerHTML='<h2 id="modalTitle">'+title+'</h2>'+body;
+ $('window').scrollTop=0;
  $('close').hidden=!closable;
  (content.querySelector('.gold:not(:disabled)')||content.querySelector('button:not(:disabled)')||$('close')).focus({preventScroll:true});
 }
@@ -14,7 +15,7 @@ function dismiss(quiet=false){
 function portrait(pair=false){
  const group=document.createElement('div');group.className='pair';
  for(let i=0;i<(pair?2:1);i++){
-  let c=canvas(44,42);c.className='hero';put(c,pigs[i].closed[0]);group.append(c)
+  let c=canvas(44,42);c.className='hero';put(c,(world.pigs||pigs)[i].closed[0]);group.append(c)
  }
  content.prepend(group)
 }

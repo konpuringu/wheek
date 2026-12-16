@@ -4,6 +4,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const picnic = require('./game.cjs');
 const burrows = require('../burrows/tools/game.cjs');
+const orchard = require('../orchard/tools/game.cjs');
 const { read, src, root } = picnic;
 
 // Add a world here with its own level solver, props, scenery, rules and music.
@@ -11,15 +12,17 @@ const { read, src, root } = picnic;
 const packs = [
   { game: picnic, modules: ['island','guide'], tracks: [0,1,2,3,4].map(n=>'tune'+n+'.mp3') },
   { game: burrows, modules: ['props','grotto','devices','hints','worlds'], style: 'burrows',
-    tracks: ['grotto','honeybell','starfall','duet','parade'].map(n=>'burrows/'+n+'.mp3') }
+    tracks: ['grotto','honeybell','starfall','duet','parade'].map(n=>'burrows/'+n+'.mp3') },
+  { game: orchard, modules: ['island','winter','panorama','scarf'], style: 'orchard', filmProps: 'props',
+    tracks: ['mittens','bell','sky','lap','half','crunch'].map(n=>'orchard/'+n+'.mp3') }
 ];
 const songs = [];
 const scripts = (names, source = src) => names.map(name => source(name+'.js')).join('\n');
-function bundle({game,modules,tracks}) {
+function bundle({game,modules,tracks,filmProps='finale'}) {
   const paths = game.levels.map(game.solve);
   const sources = tracks.map(name=>'@@SONG'+(songs.push(name)-1));
   const code = scripts(['engine','levels',...modules,'sticker','audio','movement',
-    'render','landscape','ui','finale','film','world'],game.src);
+    'render','landscape','ui',filmProps,'film','world'],game.src);
   return `(function(){
 ${code}
 registerWorld({

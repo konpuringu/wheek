@@ -3,9 +3,10 @@ function stageMenu(){
  let html=`<div id="mapTally"><span aria-label="${count} of ${levels.length} stages complete"><canvas id="mapCarrot"></canvas>${count} / ${levels.length}</span><i></i><span aria-label="${total} of ${starMax} stars">${meritStar()}<span id="starTally">${total} / ${starMax}</span></span></div><div id="worlds">`;
  for(let k=0;k<worlds.length;k++){
   const start=6*k;
-  const earned=levels.slice(start,start+6).reduce((a,_,j)=>a+rating(start+j),0);
-  html+=`<div class="region">${worlds[k]}<span>${meritStar()}${earned} / 18</span></div><div class="row">`;
-  for(let j=start;j<start+6;j++){
+  const area=levels.slice(start,start+6);
+  const earned=area.reduce((a,_,j)=>a+rating(start+j),0);
+  html+=`<div class="region">${worlds[k]}<span>${meritStar()}${earned} / ${area.length*3}</span></div><div class="row">`;
+  for(let j=start;j<start+area.length;j++){
    const r=rating(j),open=!j||save.best[j-1]||j===level||r;
    const label=open?stageScore(j):'Stage '+(j+1)+' locked';
    html+=`<button data-stage="${j}" title="${label}" aria-label="${label}" class="control ${r?'done ':j===level?'gold ':''}${j===level?'current':''}" ${open?'':'disabled'}>${open?'<span class="stageNo">'+(j+1)+'</span>'+starRow(r):icon('lock')}</button>`;
@@ -26,7 +27,7 @@ function stageMenu(){
 function completion(announce=true){
  const last=level===levels.length-1,endOfArea=level%6===5;
  const moves=+($('moves').textContent),r=rating(level,moves);
- const heading=encore?'Perfect picnic!':last?'World clear!':endOfArea?'Area clear!':'Stage clear!';
+ const heading=encore?world.perfectTitle:last?(world.clearTitle||'World clear!'):endOfArea?'Area clear!':'Stage clear!';
  const message=unlocked?unlocked.name+' is open! Pack a carrot for the trip.':
   encore?'All '+starMax+' stars! Both pigs are over the moon.':world.winLines[level];
  const travel=last||unlocked;
