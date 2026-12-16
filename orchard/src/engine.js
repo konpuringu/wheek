@@ -101,21 +101,16 @@ function* search(l,start){
  }
  return null;
 }
-// Tapping an ice square includes gliding across it. Never push a snowball
-// or switch pigs as a side effect of auto-walking.
-function pathTo(l,s,target,stop=false){
- const location=u=>u.spent*N+active(u);
- const seen=new Set([location(s)]),queue=[[s,[]]];
- for(let j=0;j<queue.length;j++){
-  const [state,path]=queue[j];
-  for(let d=0;d<4;d++){
-   const trail=[],next=glide(l,state,d,trail);
-   if(!next||state.ball!==next.ball)continue;
-   const at=active(next);
-   if(stop?at===target:trail.includes(target))return [...path,d];
-   const pos=location(next);
-   if(!seen.has(pos)&&!finished(l,next)){seen.add(pos);queue.push([next,[...path,d]])}
-  }
+// A tap can pick any square the pig crosses before its next stop, even
+// around a bend. Where two glides cross, prefer the nearer crossing.
+function tapDirection(l,s,target){
+ if(target===s.ball)return l.step[active(s)].indexOf(target);
+ let best=-1,nearest=Infinity;
+ for(let d=0;d<4;d++){
+  const trail=[];
+  if(!glide(l,s,d,trail))continue;
+  const i=trail.indexOf(target);
+  if(i>=0&&i<nearest){best=d;nearest=i}
  }
- return null;
+ return best;
 }

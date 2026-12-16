@@ -26,7 +26,8 @@ This branch is the **standalone 18-stage game**. Biscuit and Pepper have one win
 
 A whole glide counts as **one move**. Slide across the blue ice, picking up every bale of hay and ring treat along the way. White snowflake patches stop you. Trees, the edge of the pond and the other pig can stop you too. Save the carrot for last.
 
-- Glide up to a snowball, then give it another nudge. It rolls away while you take its old spot. Snowballs stop before snacks.
+- **One tap, one glide.** Tap any tile your pig will cross on the next glide, even around a bend. If it takes several glides to get there, your pig stays put. Choose the next direction at each stop.
+- Glide up to a snowball, then tap it to give it a nudge. It rolls away while you take its old spot. Snowballs stop before snacks.
 - Tap Pepper or press **Space** to switch for free. The heart shows whose turn it is. Try parking one pig where the other needs to turn.
 - Follow a **golden arrow** to turn mid-glide. Approaching against the wind stops you just before the arrow.
 - **Pink star snow** stops the first pig or snowball to reach it, then becomes ice. Undo brings the snow back.
@@ -36,7 +37,7 @@ A whole glide counts as **one move**. Slide across the blue ice, picking up ever
 | Action | Controls |
 | --- | --- |
 | Move | Arrow keys, WASD, direction buttons or swipe |
-| Skate to or across a tile | Tap it to follow a route with the current pig |
+| Glide across a tile | Tap it if you can reach it in one glide |
 | Switch pigs | Space, the green button or tap the other pig |
 | Give a pig a pat | Tap the active pig |
 | Hint from the current position | H or Hint |

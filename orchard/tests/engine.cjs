@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {parseLevel, levels, direction, glide, transition, active, buddy, keyOf, finished, solve, pathTo} =
+const {parseLevel, levels, direction, glide, transition, active, buddy, keyOf, finished, solve, tapDirection} =
   require('../tools/game.cjs');
 
 const lane = row => parseLevel(['Practice','',row,'#########','C########', ...Array(3).fill('#########')]);
@@ -10,8 +10,9 @@ assert.deepEqual(trail,[1,2,3,4,5]);
 assert.equal(stop.ate,3);
 assert.equal(stop.p,5);
 assert.equal(race.start.ate,0);
-assert.equal(pathTo(race,race.start,4).join(''),'1');
-assert.equal(pathTo(race,race.start,4,true),null);
+assert.equal(tapDirection(race,race.start,4),1); // Tap a snack en route.
+assert.equal(tapDirection(race,race.start,5),1); // Or the landing.
+assert.equal(tapDirection(race,race.start,6),-1); // Beyond the first stop.
 assert.equal(transition(race,race.start,4),null);
 
 const roll = lane('p~*~~h.~q');
@@ -23,11 +24,15 @@ assert.equal(push.p,2);
 assert.equal(push.ball,4); // A ball cannot cover a snack.
 assert.equal(transition(roll,{...push,p:3},1),null);
 assert.equal(transition(roll,{...push,p:3,ate:1},1).ball,6);
-assert.equal(pathTo(roll,approach,5),null);
+assert.equal(tapDirection(roll,roll.start,2),-1); // No automatic approach.
+assert.equal(tapDirection(roll,approach,2),1);
+assert.equal(tapDirection(roll,approach,4),-1); // Only the ball reaches here.
+assert.equal(tapDirection(roll,approach,5),-1);
 assert.equal(transition(roll,transition(roll,push,4),3).q,6);
 assert.equal(transition(roll,{...push,q:6,turn:1},3).q,5);
 const line = lane('p~~q~~~~#');
 assert.equal(transition(line,line.start,1).p,2);
+assert.equal(tapDirection(line,line.start,4),-1);
 assert.equal(transition(line,{...line.start,p:2},1),null);
 assert.equal(transition(line,{...line.start,turn:1},1).q,7);
 
@@ -36,8 +41,17 @@ const bend=parseLevel(['Bend','','p~>~~v~~~','~~~~~h~~~','~~~~~.~~~','~~~~~C~~~'
 const curve=[];
 assert.equal(glide(bend,bend.start,1,curve).p,23);
 assert.deepEqual(curve,[1,2,3,4,5,14,23]);
+assert.equal(tapDirection(bend,bend.start,14),1);
+assert.equal(tapDirection(bend,bend.start,23),1);
+assert.equal(tapDirection(bend,bend.start,32),-1);
 assert.equal(transition(bend,{...bend.start,p:23},0).p,14);
 assert.equal(transition(bend,{...bend.start,p:14},0),null);
+assert.equal(tapDirection(bend,{...bend.start,p:23},5),-1); // Headwind.
+// Both right and down cross H2 in The Twirly Whirl. Tapping H2 picks
+// the direct glide, while H1 selects the glide around both bends.
+const twirl=parseLevel(levels[7]),crossing={...twirl.start,p:13};
+assert.equal(tapDirection(twirl,crossing,16),1);
+assert.equal(tapDirection(twirl,crossing,7),2);
 const rollPath=[];
 const rolled=glide(bend,{...bend.start,p:2,ball:3,ate:1},1,[],rollPath);
 assert.deepEqual(rollPath,[4,5,14,23]);
@@ -45,6 +59,8 @@ assert.equal(rolled.ball,23);
 const crystal=transition(bend,{...bend.start,p:30},2);
 assert.equal(crystal.p,39);
 assert.equal(crystal.spent,1);
+assert.equal(tapDirection(bend,{...bend.start,p:30},48),-1);
+assert.equal(tapDirection(bend,{...crystal,p:30},48),2);
 assert.equal(transition(bend,{...crystal,p:30},2).p,48);
 assert.equal(bend.start.spent,0);
 const opened=transition(bend,{...bend.start,p:21,ball:30},2);
@@ -77,7 +93,11 @@ function verify(data, target) {
   const l=parseLevel(data);
   const route=Array.from(solve(data),Number);
   assert.equal(route.filter(d=>d!==4).length,target,l.title);
-  const end=route.reduce((s,d)=>transition(l,s,d),l.start);
+  // Every move in a three-star run can be made with one tap.
+  const end=route.reduce((s,d)=>{
+    if (d!==4) assert.equal(tapDirection(l,s,l.step[active(s)][d]),d,l.title);
+    return transition(l,s,d);
+  },l.start);
   assert(finished(l,end));
   const states=[l.start], edges=[[]], dist=[0], required=[0];
   // A winning glide ends immediately. If a friend is waiting on the

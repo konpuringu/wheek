@@ -114,18 +114,12 @@ function walk(target){
   scatter(target,'swap');bark(target,choose(['Wheek!','Snow day!','Hot cocoa?','Brrr!','Boop!']));return;
  }
  if(target===buddy(s)){enqueue(4);return}
- let path;
- if(target===s.ball){
-  const d=l.step[active(s)].indexOf(target);
-  if(d>=0){enqueue(d);return}
-  // Approach a distant snowball without unexpectedly rolling it.
-  const paths=l.step[target].filter(i=>i>=0).map(i=>pathTo(l,s,i,true)).filter(Boolean);
-  path=paths.sort((a,b)=>a.length-b.length)[0];
- }else if(l.raw[target]!=='#')path=pathTo(l,s,target);
- if(path?.length){queue=path;auto=true;return}
+ const d=tapDirection(l,s,target);
+ if(d>=0){enqueue(d);return}
  soundFX('bump');
- if(l.raw[target]==='#')bark(active(s),['Too twiggy!','Cocoa break?','Brrr!'][theme],650);
- else tip(s.q<0?'Try approaching from a different side.':'Try another direction or switch pigs.',2050);
+ if(l.raw[target]==='#'){bark(active(s),['Too twiggy!','Cocoa break?','Brrr!'][theme],650);return}
+ glintDirections();
+ tip(target===s.ball?'Skate next to the snowball to nudge it.':'One tap, one glide! Try a closer tile.',2050);
 }
 function cacheRoute(state,path){
  cache.set(keyOf(l,state),path);

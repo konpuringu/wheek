@@ -23,6 +23,14 @@ async function test() {
     await p.route('**/*',r=>r.request().url()===origin+'/Wheek.html' ?
       r.fulfill({contentType:'text/html; charset=utf-8',body:standalone}):r.abort());
     const tap=id=>p.tap('#'+id);
+    const tapTile=async i=>{
+      const at=await p.evaluate(i=>{
+        const b=board.getBoundingClientRect(),[x,y]=xy(i);
+        return [b.left+b.width*(x+20)/CW,b.top+b.height*(y+20)/CH];
+      },i);
+      await p.touchscreen.tap(...at);
+      await p.waitForFunction(()=>!motion&&!queue.length);
+    };
     const settle=async n=>p.waitForFunction(n=>!motion&&!queue.length&&past.length===n,n);
     const gallery=async count=>{
       await tap('pause');
@@ -82,11 +90,7 @@ async function test() {
     await tap('undo');
     assert.equal(await p.innerText('#hayCount'),'0/2');
     // Tap a snack partway along the ice. The pig continues to the snow.
-    const at=await p.evaluate(()=>{
-      const b=board.getBoundingClientRect(),[x,y]=xy(21);
-      return [b.left+b.width*(x+20)/CW,b.top+b.height*(y+20)/CH];
-    });
-    await p.touchscreen.tap(...at);
+    await tapTile(21);
     await settle(2);
     assert.equal(await p.evaluate(()=>s.p),12);
     assert.equal(await p.innerText('#hayCount'),'1/2');
@@ -121,7 +125,25 @@ async function test() {
       await p.waitForFunction(i=>mode==='game'&&level===i,i);
       await music(Math.floor(i/6));
       if (cartoons.includes(i)) await gallery(cartoons.indexOf(i)+1);
+      // These taps used to plan several glides, sometimes spending two stars.
+      const distant={1:41,3:33,7:2,13:31};
+      if (i in distant) {
+        const before=await p.evaluate(()=>JSON.stringify(s));
+        await tapTile(distant[i]);
+        assert.equal(await p.evaluate(()=>JSON.stringify(s)),before);
+        assert.equal(await p.innerText('#moves'),'0');
+        assert.equal(await p.evaluate(()=>past.length),0);
+      }
+      if (i===3) {
+        // Approach the snowball, then nudge it with a separate tap.
+        for (const tile of [26,44,42,33]) await tapTile(tile);
+        assert.deepEqual(await p.evaluate(()=>[s.p,s.ball,past.length]),[33,24,4]);
+        await tap('restart');
+      }
       if (i===4) {
+        await tapTile(7);
+        assert.deepEqual(await p.evaluate(()=>[s.turn,past.length]),[1,1]);
+        await tap('undo');
         await tap('swap');
         await settle(1);
         assert.equal(await p.innerText('#moves'),'0');
@@ -130,7 +152,7 @@ async function test() {
       }
       if (i===6 || i===12) {
         // A wind turn and an entire glide over star snow each cost one move.
-        await p.keyboard.press(i===6?'ArrowRight':'ArrowDown');
+        await tapTile(i===6?32:39);
         await settle(1);
         assert.deepEqual(await p.evaluate(()=>[s.p,s.ate,s.spent]),i===6?[5,2,0]:[39,0,1]);
         assert.equal(await p.innerText('#moves'),'1');
@@ -142,6 +164,12 @@ async function test() {
         assert.equal((await p.innerText('#content')).includes('Star snow'),i===12);
         await tap('return');
         await tap('resume');
+      }
+      if (i===7) {
+        await tapTile(49);
+        await tapTile(7); // One tap through two wind turns.
+        assert.deepEqual(await p.evaluate(()=>[s.p,past.length]),[7,2]);
+        await tap('restart');
       }
       if (live) {
         await follow(p,await p.evaluate(()=>Array.from(routes[level],Number)));

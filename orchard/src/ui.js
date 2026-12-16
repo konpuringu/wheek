@@ -20,8 +20,8 @@ const winLines=[
 ];
 function guide(){
  const rows=[
-  [winterPigs[0].open[0],'Use arrows or WASD, swipe or tap a tile. Tap your pig for a happy hop.'],
-  [iceTile,'One glide costs one move. Cross ice until you reach snow, a wall or a friend.'],
+  [winterPigs[0].open[0],'Use arrows or WASD, swipe or tap along a glide. Tap your pig for a happy hop.'],
+  [iceTile,'One tap, one glide. Keep sliding until snow, a wall or a friend stops you.'],
   [powder,'Snowflakes stop you. Pick a new direction each time you stop.'],
   [carrot,'Eat every hay bale and ring on the way. Take the carrot last.'],
   [snowball,'Nudge a ball to roll it. You take its spot. Snacks stop the ball too.'],

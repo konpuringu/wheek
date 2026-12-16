@@ -26,6 +26,18 @@ function snowPuff(pos){
    vx:rand(27)-13,vy:-7-rand(11),kind:'powder',shape:j%4,hue:choose(['white','#dcfbff','#95caef'])})
  }
 }
+// A missed tap shows the possible first steps without choosing one.
+function glintDirections(){
+ if(reduce.matches)return;
+ for(let d=0;d<4;d++){
+  if(!transition(l,s,d))continue;
+  const [x,y]=xy(l.step[active(s)][d]);
+  for(const dx of [-6,0,6]){
+   particles.push({born:time(),life:520,x:x+20+dx,y:y+24,vx:0,vy:dx?-11:-15,
+    kind:'spark',shape:2,hue:dx?'#fffdea':'#ffac18'});
+  }
+ }
+}
 function sparkSpray(pos,pink){
  if(reduce.matches)return;
  const [x,y]=xy(pos),palette=pink?['#ff5592','#ffb2ec','#ffdd78','white']:['#fff594','#ffb540','white'];

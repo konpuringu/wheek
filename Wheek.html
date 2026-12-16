@@ -1730,23 +1730,18 @@ function* search(l,start){
  }
  return null;
 }
-// Tapping an ice square includes gliding across it. Never push a snowball
-// or switch pigs as a side effect of auto-walking.
-function pathTo(l,s,target,stop=false){
- const location=u=>u.spent*N+active(u);
- const seen=new Set([location(s)]),queue=[[s,[]]];
- for(let j=0;j<queue.length;j++){
-  const [state,path]=queue[j];
-  for(let d=0;d<4;d++){
-   const trail=[],next=glide(l,state,d,trail);
-   if(!next||state.ball!==next.ball)continue;
-   const at=active(next);
-   if(stop?at===target:trail.includes(target))return [...path,d];
-   const pos=location(next);
-   if(!seen.has(pos)&&!finished(l,next)){seen.add(pos);queue.push([next,[...path,d]])}
-  }
+// A tap can pick any square the pig crosses before its next stop, even
+// around a bend. Where two glides cross, prefer the nearer crossing.
+function tapDirection(l,s,target){
+ if(target===s.ball)return l.step[active(s)].indexOf(target);
+ let best=-1,nearest=Infinity;
+ for(let d=0;d<4;d++){
+  const trail=[];
+  if(!glide(l,s,d,trail))continue;
+  const i=trail.indexOf(target);
+  if(i>=0&&i<nearest){best=d;nearest=i}
  }
- return null;
+ return best;
 }
 
 const levels=[
@@ -2256,18 +2251,12 @@ function walk(target){
   scatter(target,'swap');bark(target,choose(['Wheek!','Snow day!','Hot cocoa?','Brrr!','Boop!']));return;
  }
  if(target===buddy(s)){enqueue(4);return}
- let path;
- if(target===s.ball){
-  const d=l.step[active(s)].indexOf(target);
-  if(d>=0){enqueue(d);return}
-  // Approach a distant snowball without unexpectedly rolling it.
-  const paths=l.step[target].filter(i=>i>=0).map(i=>pathTo(l,s,i,true)).filter(Boolean);
-  path=paths.sort((a,b)=>a.length-b.length)[0];
- }else if(l.raw[target]!=='#')path=pathTo(l,s,target);
- if(path?.length){queue=path;auto=true;return}
+ const d=tapDirection(l,s,target);
+ if(d>=0){enqueue(d);return}
  soundFX('bump');
- if(l.raw[target]==='#')bark(active(s),['Too twiggy!','Cocoa break?','Brrr!'][theme],650);
- else tip(s.q<0?'Try approaching from a different side.':'Try another direction or switch pigs.',2050);
+ if(l.raw[target]==='#'){bark(active(s),['Too twiggy!','Cocoa break?','Brrr!'][theme],650);return}
+ glintDirections();
+ tip(target===s.ball?'Skate next to the snowball to nudge it.':'One tap, one glide! Try a closer tile.',2050);
 }
 function cacheRoute(state,path){
  cache.set(keyOf(l,state),path);
@@ -2339,6 +2328,18 @@ function snowPuff(pos){
  for(let j=0;j<11;j++){
   particles.push({born:time(),life:240+rand(170),x:x+9+rand(24),y:y+31,
    vx:rand(27)-13,vy:-7-rand(11),kind:'powder',shape:j%4,hue:choose(['white','#dcfbff','#95caef'])})
+ }
+}
+// A missed tap shows the possible first steps without choosing one.
+function glintDirections(){
+ if(reduce.matches)return;
+ for(let d=0;d<4;d++){
+  if(!transition(l,s,d))continue;
+  const [x,y]=xy(l.step[active(s)][d]);
+  for(const dx of [-6,0,6]){
+   particles.push({born:time(),life:520,x:x+20+dx,y:y+24,vx:0,vy:dx?-11:-15,
+    kind:'spark',shape:2,hue:dx?'#fffdea':'#ffac18'});
+  }
  }
 }
 function sparkSpray(pos,pink){
@@ -2764,8 +2765,8 @@ const winLines=[
 ];
 function guide(){
  const rows=[
-  [winterPigs[0].open[0],'Use arrows or WASD, swipe or tap a tile. Tap your pig for a happy hop.'],
-  [iceTile,'One glide costs one move. Cross ice until you reach snow, a wall or a friend.'],
+  [winterPigs[0].open[0],'Use arrows or WASD, swipe or tap along a glide. Tap your pig for a happy hop.'],
+  [iceTile,'One tap, one glide. Keep sliding until snow, a wall or a friend stops you.'],
   [powder,'Snowflakes stop you. Pick a new direction each time you stop.'],
   [carrot,'Eat every hay bale and ring on the way. Take the carrot last.'],
   [snowball,'Nudge a ball to roll it. You take its spot. Snacks stop the ball too.'],
@@ -2961,8 +2962,8 @@ const snowPig=`<g transform="translate(446 208)" stroke="#496298" stroke-width="
  <circle cy="-63" r="57" fill="#f8feff"/>
  <circle cx="-40" cy="-105" r="18" fill="white"/><circle cx="40" cy="-105" r="18" fill="white"/>
  <path d="M-22 -115Q-16 -147 -1 -122Q17 -148 15 -112Z" fill="#50af77"/>
- <g fill="#3e2a3b" stroke="none"><circle cx="-41" cy="-69" r="6"/><circle cx="3" cy="-69" r="6"/></g>
- <path d="M-30 -39q6 7 12 0q7 7 13 -1" stroke-linecap="round" fill="none"/>
+ <g fill="#3e2a3b" stroke="none"><circle cx="-41" cy="-74" r="6"/><circle cx="3" cy="-74" r="6"/></g>
+ <path d="M-30 -34q6 7 12 0q7 7 13 -1" stroke-linecap="round" fill="none"/>
  <ellipse cx="22" cy="-51" rx="12" ry="6" stroke="none" fill="#ffa1a9"/>
  </g>`;
 function stageScene(which){
@@ -2970,7 +2971,13 @@ function stageScene(which){
  film.shadows=$('friends').querySelectorAll(':scope > ellipse');
  if(which===1){
   $('farProps').innerHTML=snowPig;
-  $('nearProps').innerHTML='<use id="nose" href="#palCarrot"/>';
+  // Only the orange tip sticks out of the snow. Keep the cut edge
+  // attached to the carrot as Biscuit makes off with it.
+  $('nearProps').innerHTML=`<g id="nose">
+   <clipPath id="snowLine"><path d="M-26 -17Q0 -36 26 -17V45H-26Z"/></clipPath>
+   <use href="#palCarrot" clip-path="url(#snowLine)"/>
+   <path d="M-22 -20Q0 -33 22 -20" fill="none" stroke="#572818" stroke-width="5" stroke-linecap="round"/>
+  </g>`;
  }
  if(which===6){
   $('farProps').innerHTML=Array.from({length:54},(_,j)=>`<use href="#glint" class="prizeSpark" transform="translate(${20+j*49} 32)"/>`).join('');
@@ -3051,8 +3058,9 @@ function runFilm(t){
  }
  animateProps(which,e,p,hop);
  if(which===1){
-  const chomp=p(4940,430);
-  $('nose').setAttribute('transform',`translate(${413-66*chomp} ${155+21*chomp}) rotate(73) scale(${.66*(1-chomp)})`);
+  // Dip below Biscuit’s cheek and meet his mouth on the crunch.
+  const chomp=p(4780,550),bite=chomp*chomp;
+  poseProp('nose',414-74*bite,156+44*chomp+76*chomp*(1-chomp),.62*(1-bite),76);
  }
  if(which===6){
   let n=0;

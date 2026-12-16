@@ -71,8 +71,8 @@ const snowPig=`<g transform="translate(446 208)" stroke="#496298" stroke-width="
  <circle cy="-63" r="57" fill="#f8feff"/>
  <circle cx="-40" cy="-105" r="18" fill="white"/><circle cx="40" cy="-105" r="18" fill="white"/>
  <path d="M-22 -115Q-16 -147 -1 -122Q17 -148 15 -112Z" fill="#50af77"/>
- <g fill="#3e2a3b" stroke="none"><circle cx="-41" cy="-69" r="6"/><circle cx="3" cy="-69" r="6"/></g>
- <path d="M-30 -39q6 7 12 0q7 7 13 -1" stroke-linecap="round" fill="none"/>
+ <g fill="#3e2a3b" stroke="none"><circle cx="-41" cy="-74" r="6"/><circle cx="3" cy="-74" r="6"/></g>
+ <path d="M-30 -34q6 7 12 0q7 7 13 -1" stroke-linecap="round" fill="none"/>
  <ellipse cx="22" cy="-51" rx="12" ry="6" stroke="none" fill="#ffa1a9"/>
  </g>`;
 function stageScene(which){
@@ -80,7 +80,13 @@ function stageScene(which){
  film.shadows=$('friends').querySelectorAll(':scope > ellipse');
  if(which===1){
   $('farProps').innerHTML=snowPig;
-  $('nearProps').innerHTML='<use id="nose" href="#palCarrot"/>';
+  // Only the orange tip sticks out of the snow. Keep the cut edge
+  // attached to the carrot as Biscuit makes off with it.
+  $('nearProps').innerHTML=`<g id="nose">
+   <clipPath id="snowLine"><path d="M-26 -17Q0 -36 26 -17V45H-26Z"/></clipPath>
+   <use href="#palCarrot" clip-path="url(#snowLine)"/>
+   <path d="M-22 -20Q0 -33 22 -20" fill="none" stroke="#572818" stroke-width="5" stroke-linecap="round"/>
+  </g>`;
  }
  if(which===6){
   $('farProps').innerHTML=Array.from({length:54},(_,j)=>`<use href="#glint" class="prizeSpark" transform="translate(${20+j*49} 32)"/>`).join('');
@@ -161,8 +167,9 @@ function runFilm(t){
  }
  animateProps(which,e,p,hop);
  if(which===1){
-  const chomp=p(4940,430);
-  $('nose').setAttribute('transform',`translate(${413-66*chomp} ${155+21*chomp}) rotate(73) scale(${.66*(1-chomp)})`);
+  // Dip below Biscuit’s cheek and meet his mouth on the crunch.
+  const chomp=p(4780,550),bite=chomp*chomp;
+  poseProp('nose',414-74*bite,156+44*chomp+76*chomp*(1-chomp),.62*(1-bite),76);
  }
  if(which===6){
   let n=0;
