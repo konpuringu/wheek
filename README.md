@@ -39,6 +39,8 @@ Eat all the hay and ring treats, then take the carrot. In The Picnic, a crate ca
 
 Finish a puzzle in the fewest moves for **three stars**. One to four extra moves earns two stars. Every other finish earns one. Switching pigs is free. Pause to see the targets for the current stage.
 
+Choose **Pause → Motion → Full** to keep all the animations in Wheek! while Reduce Motion is on for your device. **System** follows the device setting by default. **Reduced** keeps the quieter animations in both worlds. The choice also applies to the title screen and cutscenes. Wheek! remembers it in the browser or Home Screen app where you set it.
+
 Each world has its own ending after stage 18 and a bonus cartoon for all **54 stars** in that world. **Pause → Cutscenes** shows only the cartoons you have reached in the current world. Skipping one still adds it to the gallery.
 
 The game reuses the original `wheek-v1` and `wheek-burrows-v1` saves on the same browser and origin. Best scores, moves, volumes and replays stay separate. Mute applies to both worlds. Existing players who already cleared all 18 Picnic stages can enter The Burrows immediately. Opening the downloaded file on a different device or visiting a different site will use separate local storage.
@@ -74,6 +76,7 @@ The browser tests use Playwright. Start the local server above for the ratings t
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium webkit
 node tests/worlds.cjs
+node tests/motion.cjs
 node tests/playthrough.cjs
 node burrows/tests/playthrough.cjs
 node tests/ratings.cjs
@@ -81,7 +84,7 @@ node burrows/tests/endings.cjs
 node tests/offline.cjs
 ```
 
-The worlds test checks the gallery after every stage, follows hints across both worlds, verifies the unlock with fewer than 54 stars, and checks legacy saves. The offline test shuts down its own server and then switches between worlds. Both tests and the two Burrows browser tests also accept `--webkit`.
+The worlds test checks the gallery after every stage, follows hints across both worlds, verifies the unlock with fewer than 54 stars, and checks legacy saves. The motion test checks device changes and the saved override. Use `--standalone` to test motion in the downloadable game. The offline test shuts down its own server and then switches between worlds. These tests and the two Burrows browser tests also accept `--webkit`.
 
 To redraw the icons from Biscuit's cutscene artwork, run `node tools/icons.cjs` with Playwright and Chromium installed, then rebuild.
 

@@ -115,6 +115,18 @@ img{pointer-events:none}
 .row .current{outline:calc(3 * var(--u)) solid #f69220;outline-offset:calc(2 * var(--u))}
 #worlds{width:100%;margin-bottom:calc(15 * var(--u))}
 #window .track{margin:calc(8 * var(--u)) 0 calc(14 * var(--u));font-size:calc(17 * var(--u));color:#914227}
+#motionSetting{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:calc(5 * var(--u))}
+#motionSetting>div{display:flex;width:71%;padding:calc(3 * var(--u));border-radius:calc(18 * var(--u));background:#edc18a;box-shadow:inset 0 calc(2 * var(--u)) #cf915b}
+#motionSetting label{position:relative;display:block;flex:1;margin:0;cursor:pointer}
+#motionSetting label:last-child{flex:1.18}
+#motionSetting input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+#motionSetting label span{display:grid;place-items:center;height:min(9dvh,44px);border-radius:calc(15 * var(--u));font:calc(19 * var(--u))/1 Lilita,sans-serif}
+#motionSetting input:checked+span{background:linear-gradient(#fff9ae,#ffcb45);border:calc(2.5 * var(--u)) solid #67341f;box-shadow:inset 0 calc(-3 * var(--u)) #ef962b,0 calc(2 * var(--u)) #944b28}
+#motionSetting input:focus-visible+span{outline:3px solid #126557;outline-offset:1px}
+@media (max-height:690px) and (min-aspect-ratio:2/3){
+ #content[data-panel=pause] .pair{position:absolute;left:calc(17 * var(--u));top:calc(22 * var(--u));width:calc(104 * var(--u))}
+ #content[data-panel=pause] .pair .hero{width:calc(52 * var(--u))}
+}
 @media (max-aspect-ratio: 6/5){
  #stage:before,#stage:after{top:-90vh;height:98vh}
  #stage{min-width:33%}
@@ -151,7 +163,7 @@ img{pointer-events:none}
  #pad .control{width:calc(132 * var(--u));height:calc(123 * var(--u));border-radius:calc(35 * var(--u));touch-action:none}
  #pad svg{width:48%}
 }
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+.reduced-motion *,.reduced-motion *:before,.reduced-motion *:after{transition:none!important;animation:none!important}
 #content .controls .big{flex:1 1 0;width:auto}
 #window .big{height:calc(58 * var(--u))}
 #window .row button{height:calc(58 * var(--u));border-width:calc(3 * var(--u))}
@@ -1124,7 +1136,28 @@ function setCover(which){
 }
 
 const names=['Biscuit','Pepper'];
-const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+// One game-wide preference drives both the canvas and the CSS animations.
+const deviceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const reduce={matches:deviceMotion.matches};
+let motionChoice='system';
+try{
+ const stored=localStorage.getItem('wheek-motion');
+ if(stored==='full'||stored==='reduced')motionChoice=stored;
+}catch{}
+function syncMotion(){
+ reduce.matches=motionChoice==='system'?deviceMotion.matches:motionChoice==='reduced';
+ document.documentElement.classList.toggle('reduced-motion',reduce.matches);
+}
+function chooseMotion(choice){
+ motionChoice=choice;
+ syncMotion();
+ try{
+  if(choice==='system')localStorage.removeItem('wheek-motion');
+  else localStorage.setItem('wheek-motion',choice);
+ }catch{}
+}
+deviceMotion.addEventListener('change',syncMotion);
+syncMotion();
 const content=$('content'),veil=$('veil'),landscape=$('scene');
 let film=null,sceneryKey='';
 function float01(n){return Math.min(1,Math.max(0,n))}
@@ -1471,10 +1504,13 @@ function portrait(pair=false){
 }
 function pauseMenu(){
  let copy=location.protocol!=='file:'?'<a href="Wheek.html" download="Wheek.html">Save offline copy</a>':'';
+ const choices=['System','Full','Reduced'].map(label=>
+  '<label><input type="radio" name="motion" value="'+label.toLowerCase()+'"><span>'+label+'</span></label>').join('');
  modal('pause','Snack break',goalsLine(level)+
   '<label>Music<input type="range" min="0" max="100" id="music" aria-label="Music volume"></label>'+
   '<label>Effects<input type="range" min="0" max="100" id="fx" aria-label="Effects volume"></label>'+
   '<button class="track" id="soundOpts"></button>'+
+  '<div id="motionSetting" role="radiogroup" aria-labelledby="motionLabel"><span id="motionLabel">Motion</span><div>'+choices+'</div></div>'+
   button('resume','Resume','gold')+'<div class="controls">'+button('stages','Stages')+button('help','How to play')+'</div>'+
   '<div class="smallrow links"><div class="primary-links"><button id="shorts">Cutscenes</button><button id="backTitle">Choose world</button></div>'+copy+'<button id="credits">Credits</button></div>');
  portrait(s.q>=0);
@@ -1483,6 +1519,10 @@ function pauseMenu(){
   for(let k of ['music','fx'])$(k).value=round(save[k]*100)
  }
  soundLabel();
+ for(const option of $('motionSetting').querySelectorAll('input')){
+  option.checked=option.value===motionChoice;
+  option.onchange=()=>chooseMotion(option.value);
+ }
  $('soundOpts').onclick=()=>{toggleMute();soundLabel()};
  for(let k of ['music','fx']){
   $(k).oninput=()=>{save[k]=+$(k).value/100;setMuted(false);unlock();levelsAudio();audioIcon();writeSave();soundLabel()};

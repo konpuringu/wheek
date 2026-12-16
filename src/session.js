@@ -1,5 +1,26 @@
 const names=['Biscuit','Pepper'];
-const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+// One game-wide preference drives both the canvas and the CSS animations.
+const deviceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const reduce={matches:deviceMotion.matches};
+let motionChoice='system';
+try{
+ const stored=localStorage.getItem('wheek-motion');
+ if(stored==='full'||stored==='reduced')motionChoice=stored;
+}catch{}
+function syncMotion(){
+ reduce.matches=motionChoice==='system'?deviceMotion.matches:motionChoice==='reduced';
+ document.documentElement.classList.toggle('reduced-motion',reduce.matches);
+}
+function chooseMotion(choice){
+ motionChoice=choice;
+ syncMotion();
+ try{
+  if(choice==='system')localStorage.removeItem('wheek-motion');
+  else localStorage.setItem('wheek-motion',choice);
+ }catch{}
+}
+deviceMotion.addEventListener('change',syncMotion);
+syncMotion();
 const content=$('content'),veil=$('veil'),landscape=$('scene');
 let film=null,sceneryKey='';
 function float01(n){return Math.min(1,Math.max(0,n))}

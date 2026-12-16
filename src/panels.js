@@ -20,10 +20,13 @@ function portrait(pair=false){
 }
 function pauseMenu(){
  let copy=location.protocol!=='file:'?'<a href="Wheek.html" download="Wheek.html">Save offline copy</a>':'';
+ const choices=['System','Full','Reduced'].map(label=>
+  '<label><input type="radio" name="motion" value="'+label.toLowerCase()+'"><span>'+label+'</span></label>').join('');
  modal('pause','Snack break',goalsLine(level)+
   '<label>Music<input type="range" min="0" max="100" id="music" aria-label="Music volume"></label>'+
   '<label>Effects<input type="range" min="0" max="100" id="fx" aria-label="Effects volume"></label>'+
   '<button class="track" id="soundOpts"></button>'+
+  '<div id="motionSetting" role="radiogroup" aria-labelledby="motionLabel"><span id="motionLabel">Motion</span><div>'+choices+'</div></div>'+
   button('resume','Resume','gold')+'<div class="controls">'+button('stages','Stages')+button('help','How to play')+'</div>'+
   '<div class="smallrow links"><div class="primary-links"><button id="shorts">Cutscenes</button><button id="backTitle">Choose world</button></div>'+copy+'<button id="credits">Credits</button></div>');
  portrait(s.q>=0);
@@ -32,6 +35,10 @@ function pauseMenu(){
   for(let k of ['music','fx'])$(k).value=round(save[k]*100)
  }
  soundLabel();
+ for(const option of $('motionSetting').querySelectorAll('input')){
+  option.checked=option.value===motionChoice;
+  option.onchange=()=>chooseMotion(option.value);
+ }
  $('soundOpts').onclick=()=>{toggleMute();soundLabel()};
  for(let k of ['music','fx']){
   $(k).oninput=()=>{save[k]=+$(k).value/100;setMuted(false);unlock();levelsAudio();audioIcon();writeSave();soundLabel()};

@@ -48,6 +48,18 @@
 .row .current{outline:calc(3 * var(--u)) solid #f69220;outline-offset:calc(2 * var(--u))}
 #worlds{width:100%;margin-bottom:calc(15 * var(--u))}
 #window .track{margin:calc(8 * var(--u)) 0 calc(14 * var(--u));font-size:calc(17 * var(--u));color:#914227}
+#motionSetting{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:calc(5 * var(--u))}
+#motionSetting>div{display:flex;width:71%;padding:calc(3 * var(--u));border-radius:calc(18 * var(--u));background:#edc18a;box-shadow:inset 0 calc(2 * var(--u)) #cf915b}
+#motionSetting label{position:relative;display:block;flex:1;margin:0;cursor:pointer}
+#motionSetting label:last-child{flex:1.18}
+#motionSetting input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+#motionSetting label span{display:grid;place-items:center;height:min(9dvh,44px);border-radius:calc(15 * var(--u));font:calc(19 * var(--u))/1 Lilita,sans-serif}
+#motionSetting input:checked+span{background:linear-gradient(#fff9ae,#ffcb45);border:calc(2.5 * var(--u)) solid #67341f;box-shadow:inset 0 calc(-3 * var(--u)) #ef962b,0 calc(2 * var(--u)) #944b28}
+#motionSetting input:focus-visible+span{outline:3px solid #126557;outline-offset:1px}
+@media (max-height:690px) and (min-aspect-ratio:2/3){
+ #content[data-panel=pause] .pair{position:absolute;left:calc(17 * var(--u));top:calc(22 * var(--u));width:calc(104 * var(--u))}
+ #content[data-panel=pause] .pair .hero{width:calc(52 * var(--u))}
+}
 @media (max-aspect-ratio: 6/5){
  #stage:before,#stage:after{top:-90vh;height:98vh}
  #stage{min-width:33%}
@@ -84,7 +96,7 @@
  #pad .control{width:calc(132 * var(--u));height:calc(123 * var(--u));border-radius:calc(35 * var(--u));touch-action:none}
  #pad svg{width:48%}
 }
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+.reduced-motion *,.reduced-motion *:before,.reduced-motion *:after{transition:none!important;animation:none!important}
 #content .controls .big{flex:1 1 0;width:auto}
 #window .big{height:calc(58 * var(--u))}
 #window .row button{height:calc(58 * var(--u));border-width:calc(3 * var(--u))}
