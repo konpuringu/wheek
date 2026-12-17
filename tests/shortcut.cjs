@@ -14,6 +14,16 @@ async function run(){
   await p.route('**/*',r=>r.request().isNavigationRequest()?
    r.fulfill({contentType:'text/html; charset=utf-8',body:html}):r.abort());
   const tap=id=>p.tap('#'+id);
+  const checkTouch=async selector=>{
+   const guarded=await p.locator(selector).evaluate(el=>{
+    const style=getComputedStyle(el);
+    return (style.webkitUserSelect||style.userSelect)==='none'&&
+     (!CSS.supports('-webkit-touch-callout','none')||style.getPropertyValue('-webkit-touch-callout')==='none')&&
+     !el.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true}))&&
+     !el.dispatchEvent(new PointerEvent('contextmenu',{pointerType:'touch',bubbles:true,cancelable:true}));
+   });
+   assert(guarded,'Native selection or touch menu enabled on '+selector);
+  };
   const passes=()=>p.locator('#choices button:enabled').count();
   const saves=()=>p.evaluate(()=>adventures.map(w=>localStorage.getItem(w.saveKey)));
   const tile=async i=>{
@@ -27,6 +37,7 @@ async function run(){
   const back=async()=>{await tap('pause');await tap('backTitle')};
   await p.goto(url+'#all-worlds');
   assert(await p.isVisible('#worldPass'));
+  await checkTouch('#passCopy');
   assert.equal(await passes(),1);
   await tap('passCancel');
   await p.reload();
@@ -43,9 +54,13 @@ async function run(){
   await p.reload();
   assert.equal(await passes(),3);
   await tap('play-orchard');
+  await checkTouch('#board');
+  await checkTouch('#hint');
   await tap('map');
   assert.equal(await p.locator('[data-stage]:disabled').count(),17);
-  await tap('close');await tap('pause');await tap('shorts');
+  await tap('close');await tap('pause');
+  await checkTouch('#content a[download]');
+  await tap('shorts');
   assert.equal(await p.locator('.filmBtn').count(),0);
   await tap('return');await tap('resume');
   // The distant ring needs several glides. A tap on nearby ice starts only one.

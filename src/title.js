@@ -16,7 +16,7 @@ function titleArt(){
   <use href="#word" stroke="#632916" stroke-width="4.6"/>
   <g fill="#62291c"><path d="M424 107q-1 -13 10 -13q7 0 6 12Z"/><path d="M528 113q-1 -13 9 -13q7 0 7 14Z"/></g>
  </g>
- <g transform="translate(733 133) rotate(16)">
+ <g id="carrotMark" transform="translate(733 133) rotate(16)">
   <circle cx="0" cy="63" r="26" fill="#492222"/>
   <circle cy="58" r="20" fill="#f48721"/><ellipse cy="52" rx="19" ry="14" fill="#ffb237"/>
   <ellipse cx="-7" cy="49" rx="7" ry="4" fill="#ffea94" transform="rotate(-20 -7 49)"/>

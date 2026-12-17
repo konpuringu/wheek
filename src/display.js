@@ -28,11 +28,6 @@ const leaves=outlined(32,28,'#4d3023',()=>{
  bloom(21,20,0);bloom(27,14,2,0)
 });
 for(let c of document.querySelectorAll('#stage canvas'))put(c,leaves);
-put(document.querySelector('#logo canvas'),outlined(23,19,'#4d251c',()=>{
- poly('#448c2b',3,18,2,8,6,3,10,2,11,8,16,5,21,5,20,10,15,15,6,17);
- poly('#90cd21',4,15,3,9,5,4,10,3,8,11,15,6,20,6,14,13,6,14);
- line(5,7,7,4,'#d8fa39',2);line(11,10,16,7,'#e4ff65',2)
-}));
 let level=0,l,s,theme=0,island;
 let ctx=board.getContext('2d');
 function resize(){

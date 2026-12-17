@@ -36,6 +36,11 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>release(e.code));
 window.addEventListener('blur',clearInput);
+// Suppress native touch menus without swallowing taps, swipes or held directions.
+document.addEventListener('selectstart',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>{
+ if(e.pointerType==='touch'||matchMedia('(pointer:coarse)').matches)e.preventDefault();
+});
 window.addEventListener('pointerdown',()=>{if(mode!=='title')unlock()},true);
 let drag=null;
 board.addEventListener('pointerdown',e=>{

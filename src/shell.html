@@ -9,10 +9,11 @@
 <style>
 @font-face{font-family:Lilita;src:url(data:font/ttf;base64,@@LILITA)}
 @font-face{font-family:Fredoka;src:url(data:font/ttf;base64,@@FREDOKA)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 :root{--ink:#562d20;--u:min(.127vw,.125dvh);--e:calc(8 * var(--u))}
-body{margin:0;background:#168976;color:var(--ink);font-family:Fredoka,sans-serif;font-size:calc(20 * var(--u));overflow:hidden;overscroll-behavior:none;user-select:none;touch-action:manipulation}
+body{margin:0;background:#168976;color:var(--ink);font-family:Fredoka,sans-serif;font-size:calc(20 * var(--u));overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 button,a{font:inherit;cursor:pointer;touch-action:manipulation;border:0;color:inherit;background:transparent;padding:0;display:inline-flex;justify-content:center;align-items:center;text-decoration:none}
+@media(pointer:coarse){a{-webkit-user-drag:none}}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #fffcca;outline-offset:4px}
 button svg{width:56%;height:56%;overflow:visible}
 button>*{pointer-events:none}
@@ -31,8 +32,9 @@ img{pointer-events:none}
 #logo span:nth-child(3){transform:translateY(3%) rotate(-3deg)}
 #logo span:nth-child(4){transform:translateY(3%) rotate(5deg)}
 #logo span:nth-child(5){transform:rotate(-3deg)}
-#logo span:nth-child(6){color:#ff9936;transform:translateX(10%) rotate(12deg) scale(1.08)}
-#logo canvas{position:absolute;width:22%;right:-16%;top:-5%;transform:rotate(3deg)}
+/* Keep the ! as a spacer so the lettering rotates around the same center. */
+#logo span:last-of-type{opacity:0}
+#logo svg{position:absolute;height:1.05em;right:-.4em;top:50%;transform:translate3d(0,-56%,0)}
 #nav{display:flex;gap:calc(13 * var(--u));position:fixed;right:calc(30 * var(--u));top:calc(26 * var(--u))}
 .control,.panel{
  position:relative;background:linear-gradient(#fff7da 0%,#ffe8b9 98%);border:calc(3.4 * var(--u)) solid #593022;
@@ -74,7 +76,7 @@ img{pointer-events:none}
 @@SPLASH
 <main id="screen">
 <section id="game" aria-label="Wheek! A Guinea Pig Puzzle Adventure">
- <div id="logo" aria-hidden="true"><span>W</span><span>h</span><span>e</span><span>e</span><span>k</span><span>!</span><canvas></canvas></div>
+ <div id="logo" aria-hidden="true"><span>W</span><span>h</span><span>e</span><span>e</span><span>k</span><span>!</span><svg viewBox="674 8 144 224"><use href="#carrotMark"/></svg></div>
  <div id="stage"><span id="number">STAGE 01</span><div id="title">First Nibbles</div><canvas></canvas><canvas></canvas></div>
  <nav id="nav" aria-label="Game menu">
   <button class="control" id="map" title="Select stage (M)" aria-label="Select stage"></button>
