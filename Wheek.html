@@ -6104,6 +6104,33 @@ document.addEventListener('selectstart',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>{
  if(e.pointerType==='touch'||matchMedia('(pointer:coarse)').matches)e.preventDefault();
 });
+// iOS can still start its loupe on a tap followed by a hold (WebKit 296492).
+// Movement uses pointer events, so the board and pad need no native touch action.
+let lastTapEnd=null,touchTap=null;
+document.addEventListener('touchstart',e=>{
+ const previous=lastTapEnd;
+ lastTapEnd=touchTap=null;
+ if(!e.cancelable||e.touches.length!==1)return;
+ if(e.target.closest('#board,#pad')){e.preventDefault();return}
+ // Leave ordinary taps, menu scrolling and native controls to the browser.
+ if(e.target.closest('input,label,a'))return;
+ const {clientX:x,clientY:y}=e.touches[0];
+ touchTap={x,y};
+ if(!previous||e.timeStamp-previous.time>500||Math.hypot(x-previous.x,y-previous.y)>44)return;
+ e.preventDefault();
+ touchTap.button=e.target===veil?veil:e.target.closest('button:enabled');
+},{passive:false});
+document.addEventListener('touchend',e=>{
+ const tap=touchTap;
+ touchTap=null;
+ if(!tap||e.touches.length)return;
+ const {clientX:x,clientY:y}=e.changedTouches[0];
+ if(Math.hypot(x-tap.x,y-tap.y)>12)return;
+ lastTapEnd={x,y,time:e.timeStamp};
+ // Cancelling touchstart also cancels the click. Restore it only on the same button.
+ if(tap.button&&document.elementFromPoint(x,y)===tap.button)tap.button.click();
+});
+document.addEventListener('touchcancel',()=>{lastTapEnd=touchTap=null});
 window.addEventListener('pointerdown',()=>{if(mode!=='title')unlock()},true);
 let drag=null;
 board.addEventListener('pointerdown',e=>{

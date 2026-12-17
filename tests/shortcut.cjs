@@ -11,6 +11,13 @@ async function run(){
   const p=await browser.newPage({...devices['iPhone 14'],deviceScaleFactor:1});
   const url='http://test.wheek/wheek/',html=read('index.html'),errors=[];
   p.on('pageerror',e=>errors.push(e));
+  // The native iOS loupe isn't visible to Playwright. Observe which starts
+  // the game cancels, then verify those same touches still play normally.
+  await p.addInitScript(()=>{
+   window.touchStarts=[];
+   window.addEventListener('touchstart',e=>window.touchStarts.push(e.defaultPrevented));
+  });
+  const starts=()=>p.evaluate(()=>window.touchStarts.splice(0));
   await p.route('**/*',r=>r.request().isNavigationRequest()?
    r.fulfill({contentType:'text/html; charset=utf-8',body:html}):r.abort());
   const tap=id=>p.tap('#'+id);
@@ -47,6 +54,7 @@ async function run(){
   assert(await p.isHidden('#worldPass'));
   await tap('wordTap');
   assert(await p.isVisible('#worldPass'));
+  assert.deepEqual(await starts(),[false,true,true]);
   assert.equal(await passes(),1);
   await tap('passConfirm');
   assert.equal(await passes(),3);
@@ -64,14 +72,25 @@ async function run(){
   assert.equal(await p.locator('.filmBtn').count(),0);
   await tap('return');await tap('resume');
   // The distant ring needs several glides. A tap on nearby ice starts only one.
+  await starts();
   await tile(15);
   assert.deepEqual(await p.evaluate(()=>[s.p,past.length,totalStars()]),[28,0,0]);
   await tile(29);
   assert.deepEqual(await p.evaluate(()=>[s.p,past.length]),[30,1]);
+  assert.deepEqual(await starts(),[true,true]);
   await back();
   // The other worlds still find the full path to a snack in one tap.
   for(const id of ['play','play-burrows']){
    await tap(id);
+   if(id==='play'){
+    await starts();
+    for(let i=0;i<2;i++)await p.tap('#pad [data-dir="0"]');
+    await p.waitForFunction(()=>!motion&&!queue.length);
+    assert.equal(await p.evaluate(()=>past.length),2);
+    await tap('undo');await tap('undo');
+    assert.equal(await p.evaluate(()=>past.length),0);
+    assert.deepEqual(await starts(),[true,true,false,true]);
+   }
    await tile(10);
    assert.deepEqual(await p.evaluate(()=>[s.p,past.length,totalStars()]),[10,2,0]);
    await back();

@@ -2,10 +2,10 @@
 // project on the same origin owns just the caches under its own scope.
 const scope = self.registration.scope;
 const prefix = 'wheek:' + scope + ':';
-const version = prefix + 'bfa2ceb7f3bf4fa306d6';
+const version = prefix + 'a9fe6b65ec5b8e32e7da';
 const files = {
-  "index.html": "sha256-4+lbxwe/VuPPDcZIeDwgMdpXbUEAbiz+vc5xYcz+QEc=",
-  "Wheek.html": "sha256-d0iCdMU3UJBaiXXgwaVQeQB2/m3koBVJ512li9Uec54=",
+  "index.html": "sha256-D5Rg/k0NKo2AolHb03P42Y99YD9JzmBq+nav2AgZ0b4=",
+  "Wheek.html": "sha256-GikfR6M4cjtPgroIcxxvXJgVlxOIbC75FS2GFhpHQSU=",
   "manifest.webmanifest": "sha256-gSAhacpRHjlgDJnZPkFdXgwD01UeKlMWideeRBRuVZU=",
   "icons/apple-touch-icon.png": "sha256-1UPZEzlJuS9lPC5mV/eVQNkQb8KV5uFd21C6fmRH0iY=",
   "icons/wheek-32.png": "sha256-i5L168sawdkL3Oc8yip++KU6ueJ8QSE/qW2wuCPp7Tw=",
