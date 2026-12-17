@@ -206,6 +206,27 @@ async function test() {
     await gallery(7);
     await tap('pause');
     await tap('shorts');
+    if (!live) {
+      // Replay the medal ceremony, then skip straight into another cartoon.
+      await tap('story6');
+      await p.evaluate(()=>{
+        const seek=at=>{film.elapsed=at;film.last=time();world.runFilm(film.last)};
+        seek(3200);
+        for (const [i,id] of ['biscuit','pepper'].entries()) {
+          const rings=$(id).querySelectorAll('.scarf #medal'+i);
+          if (rings.length!==1) throw Error('Expected one medal on '+id+'’s scarf');
+          const ring=rings[0].getBoundingClientRect(),nose=$(id).querySelector('.snout').getBoundingClientRect();
+          if (!ring.width || (i?ring.left<nose.right:ring.right>nose.left)) throw Error('Medal overlaps '+id+'’s face');
+        }
+        seek(7200);
+        for (const i of [0,1]) {
+          if ($('medal'+i).getBoundingClientRect().width || !$('prize'+i).getBoundingClientRect().width)
+            throw Error('Only the gold rings should disappear at the crunch');
+        }
+      });
+      await tap('skip');
+      assert.equal(await p.locator('#prize0,#prize1').count(),0);
+    }
     await tap('story4');
     await screen(4);
     await p.waitForFunction(()=>mode==='shorts');

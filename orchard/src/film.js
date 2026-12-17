@@ -90,7 +90,7 @@ function stageScene(which){
  }
  if(which===6){
   $('farProps').innerHTML=Array.from({length:54},(_,j)=>`<use href="#glint" class="prizeSpark" transform="translate(${20+j*49} 32)"/>`).join('');
-  $('nearProps').innerHTML=[0,1].map(i=>`<g id="medal${i}" stroke-linejoin="round"><path d="M-24 -67L0 -15L24 -67" fill="none" stroke="#db3150" stroke-width="12"/><circle r="28" stroke="#7b3f20" stroke-width="21" fill="none"/><circle r="28" stroke="#ffb321" stroke-width="14" fill="none"/><path d="M-24 -11Q-12 -33 8 -27" fill="none" stroke="#ffef85" stroke-width="7" stroke-linecap="round"/></g>`).join('');
+  film.attachments=['biscuit','pepper'].map(pinMedal);
  }
 }
 function cue([at,who,text,a,b,sfx]){
@@ -158,9 +158,7 @@ function runFilm(t){
   }else{
    y-=(hop(115+i*130,600)+hop(840+i*130,630)+hop(6660,380))*42;
    if(!reduce.matches)r+=sin(e*.004)*2.2;
-   const up=p(1830+200*i,720),bite=p(6260,480);
-   const cx=i?556:330;
-   $('medal'+i).setAttribute('transform',`translate(${cx+(i?-16:12)*bite} ${239-49*bite-6*up+y}) scale(${up*(1-bite)})`);
+   poseMedal(i,p,hop);
   }
   film.shadows[i].setAttribute('transform',`translate(${x*(i?-1:1.1)} 0)`);
   $(id).setAttribute('transform',`translate(${x} ${y}) rotate(${r} 170 210)`);
